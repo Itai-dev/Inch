@@ -1,0 +1,144 @@
+'use client'
+
+import { PublishIcon } from '@sanity/icons/Publish'
+import { Box, Button, Card, Checkbox, Flex, Stack, Text } from '@sanity/ui'
+import { useCallback, useState } from 'react'
+import { getPublishedId, useClient, useSchema, useWorkspace, validateDocument, type DocumentActionComponent, type SanityDocument } from 'sanity'
+import { apiVersion } from '../env'
+import { isOtherSites } from '../schemaTypes/division'
+
+type Pending = { id: string; label: string; type: string; isNew: boolean; error?: string }
+
+/**
+ * "Publish all", next to each document's Publish: every change waiting in this site's Studio
+ * (Publish alone only publishes the document that is open). Lists them first, each ticked, so a
+ * half-made model can be left out; one with an error (no name, a taken address…) can't be ticked.
+ */
+export const PublishAllAction: DocumentActionComponent = () => {
+  const client = useClient({ apiVersion })
+  const workspace = useWorkspace()
+  const schema = useSchema()
+  const [open, setOpen] = useState(false)
+  const [pending, setPending] = useState<Pending[] | null>(null)
+  const [chosen, setChosen] = useState<Set<string>>(new Set())
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const load = useCallback(async () => {
+    setPending(null)
+    setError(null)
+    const { drafts, published } = await client.fetch<{ drafts: (SanityDocument & { name?: string; title?: string })[]; published: string[] }>(
+      `{ "drafts": *[_id in path("drafts.**")], "published": *[!(_id in path("drafts.**")) && !(_id in path("versions.**"))]._id }`,
+      {},
+      { perspective: 'raw' },
+    )
+    const live = new Set(published)
+    const mine = drafts.filter((d) => !isOtherSites(d)).map((d) => ({ ...d, isNew: !live.has(getPublishedId(d._id)) }))
+    const list = await Promise.all(
+      mine.map(async (d): Promise<Pending> => {
+        const markers = await validateDocument({ document: d, workspace, environment: 'studio' })
+        const err = markers.find((m) => m.level === 'error')
+        return {
+          id: d._id,
+          label: d.name || d.title || schema.get(d._type)?.title || d._type,
+          type: schema.get(d._type)?.title || d._type,
+          isNew: d.isNew,
+          error: err ? (typeof err.message === 'string' ? err.message : 'Has an error') : undefined,
+        }
+      }),
+    )
+    list.sort((a, b) => a.type.localeCompare(b.type) || a.label.localeCompare(b.label))
+    setPending(list)
+    setChosen(new Set(list.filter((p) => !p.error).map((p) => p.id)))
+  }, [client, workspace, schema])
+
+  const publish = async () => {
+    setBusy(true)
+    setError(null)
+    try {
+      await client.action(
+        [...chosen].map((draftId) => ({ actionType: 'sanity.action.document.publish' as const, draftId, publishedId: getPublishedId(draftId) })),
+      )
+      setOpen(false)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const toggle = (id: string) =>
+    setChosen((s) => {
+      const n = new Set(s)
+      if (n.has(id)) n.delete(id)
+      else n.add(id)
+      return n
+    })
+
+  return {
+    label: 'Publish all',
+    icon: PublishIcon,
+    onHandle: () => {
+      setOpen(true)
+      load().catch((e) => setError(e instanceof Error ? e.message : String(e)))
+    },
+    dialog: open && {
+      type: 'dialog',
+      header: 'Publish all changes',
+      width: 'small',
+      onClose: () => !busy && setOpen(false),
+      content: (
+        <Stack gap={4}>
+          {!pending && !error && <Text size={1}>Looking for unpublished changes…</Text>}
+          {pending?.length === 0 && <Text size={1}>Everything is published: nothing is waiting.</Text>}
+          {!!pending?.length && (
+            <>
+              <Text size={1} muted>
+                These have changes that aren&apos;t on the site yet. Untick any you aren&apos;t ready to publish.
+              </Text>
+              <Stack gap={2}>
+                {pending.map((p) => (
+                  <Card key={p.id} as="label" padding={2} radius={2} tone={p.error ? 'critical' : 'default'} style={{ cursor: p.error ? 'default' : 'pointer' }}>
+                    <Flex align="center" gap={3}>
+                      <Checkbox checked={chosen.has(p.id)} disabled={!!p.error || busy} onChange={() => toggle(p.id)} />
+                      <Box flex={1}>
+                        <Stack gap={2}>
+                          <Text size={1} weight="medium">
+                            {p.label}
+                          </Text>
+                          <Text size={0} muted>
+                            {p.type}
+                            {p.isNew ? ' · new, not on the site yet' : ''}
+                            {p.error ? ` · can't publish: ${p.error}` : ''}
+                          </Text>
+                        </Stack>
+                      </Box>
+                    </Flex>
+                  </Card>
+                ))}
+              </Stack>
+            </>
+          )}
+          {error && (
+            <Card padding={3} radius={2} tone="critical">
+              <Text size={1}>{error}</Text>
+            </Card>
+          )}
+        </Stack>
+      ),
+      footer: (
+        <Flex justify="flex-end" gap={2} padding={3}>
+          <Button mode="bleed" text="Cancel" disabled={busy} onClick={() => setOpen(false)} />
+          <Button
+            tone="positive"
+            icon={PublishIcon}
+            text={busy ? 'Publishing…' : `Publish ${chosen.size || ''}`.trim()}
+            disabled={busy || !chosen.size}
+            onClick={publish}
+          />
+        </Flex>
+      ),
+    },
+  }
+}
+PublishAllAction.displayName = 'PublishAllAction'
