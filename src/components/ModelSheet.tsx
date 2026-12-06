@@ -447,7 +447,7 @@ export function ModelSheet({
    */
   const renderStats = (className: string, rows = false, columns = 0, switchAtEnd = true) =>
     stats.length ? (
-      <div className={className} style={columns ? { gridTemplateColumns: `repeat(${columns}, auto)` } : undefined}>
+      <div data-fit-stats={columns ? '' : undefined} className={className} style={columns ? { gridTemplateColumns: `repeat(${columns}, auto)` } : undefined}>
         <dl className="contents">
           {stats.map(([k, v], i) => [
             rows && rowStarts.has(i) && <div key={`break-${i}`} aria-hidden className="basis-full" />,
@@ -468,6 +468,23 @@ export function ModelSheet({
         </div>
       </div>
     ) : null
+
+  // The sizes in columns never run past the edge: a long one (LIGHT BROWN) makes them all a little
+  // smaller, just enough for the widest row to fit, on every phone.
+  useLayoutEffect(() => {
+    const fit = () =>
+      document.querySelectorAll<HTMLElement>('[data-model-sheet] [data-fit-stats]').forEach((el) => {
+        el.style.fontSize = ''
+        let px = parseFloat(getComputedStyle(el).fontSize)
+        while (el.scrollWidth > el.clientWidth + 0.5 && px > 9) {
+          px -= 0.25
+          el.style.fontSize = `${px}px`
+        }
+      })
+    fit()
+    addEventListener('resize', fit)
+    return () => removeEventListener('resize', fit)
+  })
 
   // Books | actions: under the spread, edge to edge with it, when the book shows two pages; else across the foot.
   // The books, and the actions: in a row across the foot (or under the spread), or stacked beside a
