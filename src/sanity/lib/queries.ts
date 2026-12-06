@@ -29,8 +29,8 @@ export const CATEGORY_QUERY = defineQuery(`*[_type == "category" && division == 
   _id, title, "slug": slug.current, division,
   // The category's own list, in its order; else (older categories) the models that name it.
   "talents": select(
-    count(models) > 0 => models[@->division == $division && !coalesce(@->hidden, false)]->{ ${cardFields} },
-    *[_type == "talent" && division == $division && references(^._id) && !coalesce(hidden, false)] | order(coalesce(orderRank, "0") asc, name asc){ ${cardFields} }
+    count(models) > 0 => models[@->division == $division && !coalesce(@->hidden, false)]->{ ${cardFields}, "pics": portfolio[0...6] },
+    *[_type == "talent" && division == $division && references(^._id) && !coalesce(hidden, false)] | order(coalesce(orderRank, "0") asc, name asc){ ${cardFields}, "pics": portfolio[0...6] }
   )
 }`)
 

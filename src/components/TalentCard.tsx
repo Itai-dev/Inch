@@ -5,9 +5,19 @@ import { talentPath } from '@/lib/sites'
 import { urlFor } from '@/sanity/lib/image'
 import type { TalentCard as TalentCardType } from '@/sanity/lib/types'
 import { BoardView } from './BoardView'
+import { CardGallery } from './CardGallery'
 import { AddToSelectionButton } from './selection/AddToSelectionButton'
 
 const coverUrl = (t: TalentCardType) => (t.cover?.asset ? urlFor(t.cover).width(600).height(800).url() : null)
+/** The card picture, then the first few of her book (each once). */
+const CARD_PICS = 4
+const cardUrls = (t: TalentCardType) => {
+  const seen = new Set<string>()
+  return [t.cover, ...(t.pics ?? [])]
+    .filter((i) => !!i?.asset && !seen.has(i.asset._ref) && !!seen.add(i.asset._ref))
+    .slice(0, CARD_PICS)
+    .map((i) => urlFor(i!).width(600).height(800).url())
+}
 
 /** The gap between cards on the board (and in Selected models): as close as they go. */
 export const BOARD_GAP = '3px'
@@ -17,22 +27,15 @@ export const BOARD_GAP = '3px'
  * reaches across the gap to the next card so a row reads as one ruler (`.ruler-board` lights it on hover).
  */
 export function TalentCard({ talent, priority, n }: { talent: TalentCardType; priority?: boolean; n?: number }) {
-  const src = coverUrl(talent)
   return (
     <article className={`group relative ${n ? 'ruler-cell' : ''}`}>
       <Link href={talentPath(talent)} className="block">
-        <div className="relative aspect-[3/4] overflow-hidden bg-line">
-          {src && (
-            <Image
-              src={src}
-              alt={talent.name}
-              fill
-              sizes="(min-width: 1280px) 17vw, (min-width: 1024px) 20vw, (min-width: 640px) 33vw, 50vw"
-              priority={priority}
-              className="object-cover transition-transform duration-[900ms] ease-[cubic-bezier(0.22,0.8,0.25,1)] group-hover:scale-[1.03]"
-            />
-          )}
-        </div>
+        <CardGallery
+          srcs={cardUrls(talent)}
+          alt={talent.name}
+          sizes="(min-width: 1280px) 17vw, (min-width: 1024px) 20vw, (min-width: 640px) 33vw, 50vw"
+          priority={priority}
+        />
         <h3 className="wordmark mt-3 px-1 text-center text-[19px] uppercase leading-none md:text-[26px]">
           {talent.name}
         </h3>
