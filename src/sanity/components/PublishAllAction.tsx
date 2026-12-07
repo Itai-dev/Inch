@@ -177,11 +177,47 @@ export function PublishAllNavbar(props: NavbarProps) {
       sub.unsubscribe()
     }
   }, [client, all.open])
+
+  // Anything published, unpublished or deleted: the website is told at once to read it afresh (it
+  // otherwise keeps what it has for a minute or more), and the strip says so.
+  const [site, setSite] = useState<'' | 'updating' | 'live' | 'failed'>('')
+  useEffect(() => {
+    let timer = 0
+    let fade = 0
+    const refresh = () =>
+      fetch('/api/revalidate', { method: 'POST' })
+        .then((r) => setSite(r.ok ? 'live' : 'failed'))
+        .catch(() => setSite('failed'))
+        .finally(() => {
+          clearTimeout(fade)
+          fade = window.setTimeout(() => setSite(''), 8000)
+        })
+    const sub = client
+      .listen(`*[!(_id in path("drafts.**")) && !(_id in path("versions.**"))]`, {}, { includeResult: false, visibility: 'query', events: ['mutation'] })
+      .subscribe({
+        next: () => {
+          setSite('updating')
+          clearTimeout(timer)
+          timer = window.setTimeout(refresh, 1200)
+        },
+        error: () => {},
+      })
+    return () => {
+      clearTimeout(timer)
+      clearTimeout(fade)
+      sub.unsubscribe()
+    }
+  }, [client])
   return (
     <Stack>
       {props.renderDefault(props)}
       <Card borderBottom paddingX={3} paddingY={2}>
         <Flex align="center" justify="flex-end" gap={3}>
+          {site && (
+            <Text size={1} weight="medium">
+              {site === 'updating' ? 'Updating the website…' : site === 'live' ? '✓ Published: the website is up to date' : 'Published (the website will catch up within a minute)'}
+            </Text>
+          )}
           <Text size={1} muted>
             {waiting === null ? '' : waiting === 0 ? 'Everything is published' : `${waiting} unpublished ${waiting === 1 ? 'change' : 'changes'}`}
           </Text>
