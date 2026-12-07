@@ -302,11 +302,12 @@ export function ModelSheet({
     else router.push(home)
   }, [router, home])
   // (Her page takes the other's place in the history: close still goes back to the board.)
+  // < and >, drawn as the close cross is: beside it on a computer, either side of her name on a phone.
   const modelArrow = (to: { name: string; href: string } | undefined, next: boolean, size: string) =>
     to && (
       <Link href={to.href} replace aria-label={`${next ? 'Next' : 'Previous'} model: ${to.name}`} title={to.name} className="intro-fade -m-2 shrink-0 p-2 hover:opacity-60" style={at(INTRO_AT + 200)}>
-        <svg viewBox="0 0 32 24" aria-hidden className={`w-auto ${size} ${next ? '' : 'scale-x-[-1]'}`}>
-          <path d="M1 12h29M20 3l10 9-10 9" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="square" vectorEffect="non-scaling-stroke" />
+        <svg viewBox="0 0 24 24" aria-hidden className={`${size} ${next ? '' : 'scale-x-[-1]'}`}>
+          <path d="M8 3l9 9-9 9" fill="none" stroke="currentColor" strokeWidth="3" />
         </svg>
       </Link>
     )
@@ -706,14 +707,12 @@ export function ModelSheet({
           <Link href={sitePath(siteForDivision(division))} aria-label="Home" className="justify-self-start">
             <BrandMark division={division} className="text-[clamp(46px,4.86vw,70px)]" />
           </Link>
-          <div className="flex items-center gap-[clamp(18px,2vw,34px)]">
-            {modelArrow(beside?.prev, false, 'h-[clamp(13px,1.15vw,18px)]')}
-            <h1 aria-label={name} className="wordmark whitespace-nowrap uppercase" style={{ fontSize: `clamp(${46 * NAME_PER_LOGO}px, ${4.86 * NAME_PER_LOGO}vw, ${70 * NAME_PER_LOGO}px)` }}>
-              <span aria-hidden className="intro-write inline-block" style={write(name)}>{name}</span>
-            </h1>
-            {modelArrow(beside?.next, true, 'h-[clamp(13px,1.15vw,18px)]')}
-          </div>
-          <div className="flex justify-end">
+          <h1 aria-label={name} className="wordmark whitespace-nowrap uppercase" style={{ fontSize: `clamp(${46 * NAME_PER_LOGO}px, ${4.86 * NAME_PER_LOGO}vw, ${70 * NAME_PER_LOGO}px)` }}>
+            <span aria-hidden className="intro-write inline-block" style={write(name)}>{name}</span>
+          </h1>
+          <div className="flex items-center justify-end gap-5">
+            {modelArrow(beside?.prev, false, 'size-[22px]')}
+            {modelArrow(beside?.next, true, 'size-[22px] mr-4')}
             <button type="button" onClick={closeOrBack} aria-label={backBook ? `Back to ${backBook.title}` : 'Close'} className="hover:opacity-60">
               <svg viewBox="0 0 24 24" className="size-[26px]" aria-hidden>
                 <path d="M3 3l18 18M21 3L3 21" stroke="currentColor" strokeWidth="3" />
@@ -729,11 +728,11 @@ export function ModelSheet({
               <BrandMark division={division} className="text-[32px] md:text-[48px]" />
             </Link>
             <div className="flex min-w-0 items-center justify-center gap-3 md:gap-5">
-              {modelArrow(beside?.prev, false, 'h-[11px] md:h-[14px]')}
+              {modelArrow(beside?.prev, false, 'size-[15px] md:size-[18px]')}
               <h1 ref={nameRef} aria-label={name} className="wordmark min-w-0 text-center text-[calc(32px*var(--name-per-logo))] uppercase md:text-[calc(48px*var(--name-per-logo))]" style={{ '--name-per-logo': NAME_PER_LOGO } as React.CSSProperties}>
                 <span aria-hidden className="intro-write inline-block" style={write(name)}>{name}</span>
               </h1>
-              {modelArrow(beside?.next, true, 'h-[11px] md:h-[14px]')}
+              {modelArrow(beside?.next, true, 'size-[15px] md:size-[18px]')}
             </div>
             <button type="button" onClick={closeOrBack} aria-label={backBook ? `Back to ${backBook.title}` : 'Close'} className="-m-2 justify-self-end p-2 hover:opacity-60">
               <svg viewBox="0 0 24 24" className="size-6 md:size-[26px]" aria-hidden>

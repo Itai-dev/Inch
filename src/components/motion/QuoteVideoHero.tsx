@@ -102,7 +102,8 @@ const mod = (a: number, n: number) => ((a % n) + n) % n
 // Giant logo: big at the top of the page, shrinking into the header logo as you scroll.
 // Phones: as wide as the screen between the margins, at the very top, with the menu under it; as it
 // shrinks, the menu comes back up beside it (see placeMenu).
-const isPhone = () => window.innerWidth < 768
+// (A foldable opened, a small tablet: wide enough for the logo and the menu side by side, as on a computer.)
+const isPhone = () => window.innerWidth < 600
 /** The logo's measures per px of its font size (once per logo): its width, the air above the letters, and their height. */
 const logoMeasure = new WeakMap<HTMLElement, { w: number; air: number; h: number }>()
 /** Phones: the letters' top this far from the screen's top, so the logo and the menu keep clear of the faces in the video. */

@@ -4,70 +4,46 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { useRef, type ReactNode } from 'react'
 
-const arrowCls =
-  'pointer-events-auto grid size-8 place-items-center rounded-full border border-white/70 bg-white/60 backdrop-blur transition-opacity hover:bg-white/85'
-
 /**
- * A model's card: her picture with a few more of her book behind it, and (the children) her name
- * under it, all one link to her page. The pictures change only when asked to: swiped sideways on
- * a phone (each snaps into place), on a computer by the two arrows that show over the picture
- * while the pointer is on the card (never by the pointer just passing). Nothing marks that there
- * are more: the card looks like a single picture until then. One picture: just the picture.
+ * A model's card: her picture, and (the children) her name under it, all one link to her page.
+ * On a phone a few more of her book are behind the picture, with nothing to say so: a surprise
+ * for whoever swipes it sideways (each snaps into place; after the last comes the first again,
+ * round and round). On a computer it is the one picture.
  */
 export function CardGallery({ href, srcs, alt, sizes, priority, children }: { href: string; srcs: string[]; alt: string; sizes: string; priority?: boolean; children?: ReactNode }) {
-  const track = useRef<HTMLDivElement>(null)
-  // Which picture is up (read when an arrow is pressed).
-  const at = useRef(0)
+  const settle = useRef(0)
   const n = srcs.length
-  // The next (or the one before), round and round.
-  const go = (d: number) => {
-    const el = track.current
-    if (!el) return
-    el.scrollTo({ left: ((at.current + d + n) % n) * el.clientWidth, behavior: 'smooth' })
-  }
+  // The first again after the last, so the swipe goes on round; once it has come to rest there,
+  // the strip is quietly set back to the real first.
+  const slides = n > 1 ? [...srcs, srcs[0]] : srcs
   return (
-    <>
-      <Link href={href} className="block">
-        <div
-          ref={track}
-          className="relative flex aspect-[3/4] snap-x snap-mandatory overflow-x-auto overflow-y-hidden overscroll-x-contain bg-line [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-          onScroll={(e) => {
-            const el = e.currentTarget
-            at.current = Math.round(el.scrollLeft / Math.max(1, el.clientWidth))
-          }}
-        >
-          {srcs.map((src, k) => (
-            <div key={src} className="relative h-full w-full shrink-0 snap-start snap-always overflow-hidden">
-              <Image
-                src={src}
-                alt={k === 0 ? alt : ''}
-                fill
-                sizes={sizes}
-                priority={priority && k === 0}
-                draggable={false}
-                className="object-cover transition-transform duration-[900ms] ease-[cubic-bezier(0.22,0.8,0.25,1)] group-hover:scale-[1.03]"
-              />
-            </div>
-          ))}
-        </div>
-        {children}
-      </Link>
-      {/* The arrows, over the picture's two sides (outside the link: they change the picture, not the page).
-          Only where there is a pointer to hover with; a phone swipes. */}
-      {n > 1 && (
-        <div className="pointer-events-none absolute inset-x-0 top-0 hidden aspect-[3/4] items-center justify-between px-2 opacity-0 transition-opacity duration-200 focus-within:opacity-100 group-hover:opacity-100 [@media(hover:hover)]:flex">
-          <button type="button" onClick={() => go(-1)} aria-label={`Previous picture of ${alt}`} className={arrowCls}>
-            <svg viewBox="0 0 24 24" aria-hidden className="size-3.5">
-              <path d="M15 4l-8 8 8 8" fill="none" stroke="currentColor" strokeWidth="2.4" />
-            </svg>
-          </button>
-          <button type="button" onClick={() => go(1)} aria-label={`Next picture of ${alt}`} className={arrowCls}>
-            <svg viewBox="0 0 24 24" aria-hidden className="size-3.5">
-              <path d="M9 4l8 8-8 8" fill="none" stroke="currentColor" strokeWidth="2.4" />
-            </svg>
-          </button>
-        </div>
-      )}
-    </>
+    <Link href={href} className="block">
+      <div
+        className="relative flex aspect-[3/4] snap-x snap-mandatory overflow-x-auto overflow-y-hidden overscroll-x-contain bg-line [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [@media(hover:hover)]:overflow-hidden"
+        onScroll={(e) => {
+          const el = e.currentTarget
+          clearTimeout(settle.current)
+          settle.current = window.setTimeout(() => {
+            if (n > 1 && el.scrollLeft >= n * el.clientWidth - 2) el.scrollTo({ left: 0, behavior: 'instant' })
+          }, 140)
+        }}
+      >
+        {slides.map((src, k) => (
+          // (Only the first where there is a pointer: the others aren't even loaded.)
+          <div key={k} className={`relative h-full w-full shrink-0 snap-start snap-always overflow-hidden ${k ? '[@media(hover:hover)]:hidden' : ''}`}>
+            <Image
+              src={src}
+              alt={k === 0 ? alt : ''}
+              fill
+              sizes={sizes}
+              priority={priority && k === 0}
+              draggable={false}
+              className="object-cover transition-transform duration-[900ms] ease-[cubic-bezier(0.22,0.8,0.25,1)] group-hover:scale-[1.03]"
+            />
+          </div>
+        ))}
+      </div>
+      {children}
+    </Link>
   )
 }
