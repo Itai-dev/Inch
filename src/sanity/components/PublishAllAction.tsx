@@ -1,20 +1,20 @@
 'use client'
 
 import { PublishIcon } from '@sanity/icons/Publish'
-import { Box, Button, Card, Checkbox, Flex, Stack, Text } from '@sanity/ui'
-import { useCallback, useState } from 'react'
-import { getPublishedId, useClient, useSchema, useWorkspace, validateDocument, type DocumentActionComponent, type SanityDocument } from 'sanity'
+import { Box, Button, Card, Checkbox, Dialog, Flex, Stack, Text } from '@sanity/ui'
+import { useCallback, useEffect, useState } from 'react'
+import { getPublishedId, useClient, useSchema, useWorkspace, validateDocument, type DocumentActionComponent, type NavbarProps, type SanityDocument } from 'sanity'
 import { apiVersion } from '../env'
 import { isOtherSites } from '../schemaTypes/division'
 
 type Pending = { id: string; label: string; type: string; isNew: boolean; error?: string }
 
 /**
- * "Publish all", next to each document's Publish: every change waiting in this site's Studio
- * (Publish alone only publishes the document that is open). Lists them first, each ticked, so a
- * half-made model can be left out; one with an error (no name, a taken address…) can't be ticked.
+ * Publish all: every change waiting in this site's Studio (Publish alone only publishes the
+ * document that is open). Lists them first, each ticked, so a half-made model can be left out; one
+ * with an error (no name, a taken address…) can't be ticked.
  */
-export const PublishAllAction: DocumentActionComponent = () => {
+function usePublishAll() {
   const client = useClient({ apiVersion })
   const workspace = useWorkspace()
   const schema = useSchema()
@@ -75,70 +75,124 @@ export const PublishAllAction: DocumentActionComponent = () => {
       return n
     })
 
+  const begin = () => {
+    setOpen(true)
+    load().catch((e) => setError(e instanceof Error ? e.message : String(e)))
+  }
+  const close = () => !busy && setOpen(false)
+  const content = (
+    <Stack gap={4}>
+      {!pending && !error && <Text size={1}>Looking for unpublished changes…</Text>}
+      {pending?.length === 0 && <Text size={1}>Everything is published: nothing is waiting.</Text>}
+      {!!pending?.length && (
+        <>
+          <Text size={1} muted>
+            These have changes that aren&apos;t on the site yet. Untick any you aren&apos;t ready to publish.
+          </Text>
+          <Stack gap={2}>
+            {pending.map((p) => (
+              <Card key={p.id} as="label" padding={2} radius={2} tone={p.error ? 'critical' : 'default'} style={{ cursor: p.error ? 'default' : 'pointer' }}>
+                <Flex align="center" gap={3}>
+                  <Checkbox checked={chosen.has(p.id)} disabled={!!p.error || busy} onChange={() => toggle(p.id)} />
+                  <Box flex={1}>
+                    <Stack gap={2}>
+                      <Text size={1} weight="medium">
+                        {p.label}
+                      </Text>
+                      <Text size={0} muted>
+                        {p.type}
+                        {p.isNew ? ' · new, not on the site yet' : ''}
+                        {p.error ? ` · can't publish: ${p.error}` : ''}
+                      </Text>
+                    </Stack>
+                  </Box>
+                </Flex>
+              </Card>
+            ))}
+          </Stack>
+        </>
+      )}
+      {error && (
+        <Card padding={3} radius={2} tone="critical">
+          <Text size={1}>{error}</Text>
+        </Card>
+      )}
+    </Stack>
+  )
+  const footer = (
+    <Flex justify="flex-end" gap={2} padding={3}>
+      <Button mode="bleed" text="Cancel" disabled={busy} onClick={() => setOpen(false)} />
+      <Button
+        tone="positive"
+        icon={PublishIcon}
+        text={busy ? 'Publishing…' : `Publish ${chosen.size || ''}`.trim()}
+        disabled={busy || !chosen.size}
+        onClick={publish}
+      />
+    </Flex>
+  )
+  return { open, begin, close, content, footer }
+}
+
+/** In each document's menu, next to Publish. */
+export const PublishAllAction: DocumentActionComponent = () => {
+  const all = usePublishAll()
   return {
     label: 'Publish all',
     icon: PublishIcon,
-    onHandle: () => {
-      setOpen(true)
-      load().catch((e) => setError(e instanceof Error ? e.message : String(e)))
-    },
-    dialog: open && {
-      type: 'dialog',
-      header: 'Publish all changes',
-      width: 'small',
-      onClose: () => !busy && setOpen(false),
-      content: (
-        <Stack gap={4}>
-          {!pending && !error && <Text size={1}>Looking for unpublished changes…</Text>}
-          {pending?.length === 0 && <Text size={1}>Everything is published: nothing is waiting.</Text>}
-          {!!pending?.length && (
-            <>
-              <Text size={1} muted>
-                These have changes that aren&apos;t on the site yet. Untick any you aren&apos;t ready to publish.
-              </Text>
-              <Stack gap={2}>
-                {pending.map((p) => (
-                  <Card key={p.id} as="label" padding={2} radius={2} tone={p.error ? 'critical' : 'default'} style={{ cursor: p.error ? 'default' : 'pointer' }}>
-                    <Flex align="center" gap={3}>
-                      <Checkbox checked={chosen.has(p.id)} disabled={!!p.error || busy} onChange={() => toggle(p.id)} />
-                      <Box flex={1}>
-                        <Stack gap={2}>
-                          <Text size={1} weight="medium">
-                            {p.label}
-                          </Text>
-                          <Text size={0} muted>
-                            {p.type}
-                            {p.isNew ? ' · new, not on the site yet' : ''}
-                            {p.error ? ` · can't publish: ${p.error}` : ''}
-                          </Text>
-                        </Stack>
-                      </Box>
-                    </Flex>
-                  </Card>
-                ))}
-              </Stack>
-            </>
-          )}
-          {error && (
-            <Card padding={3} radius={2} tone="critical">
-              <Text size={1}>{error}</Text>
-            </Card>
-          )}
-        </Stack>
-      ),
-      footer: (
-        <Flex justify="flex-end" gap={2} padding={3}>
-          <Button mode="bleed" text="Cancel" disabled={busy} onClick={() => setOpen(false)} />
-          <Button
-            tone="positive"
-            icon={PublishIcon}
-            text={busy ? 'Publishing…' : `Publish ${chosen.size || ''}`.trim()}
-            disabled={busy || !chosen.size}
-            onClick={publish}
-          />
-        </Flex>
-      ),
-    },
+    onHandle: all.begin,
+    dialog: all.open && { type: 'dialog', header: 'Publish all changes', width: 'small', onClose: all.close, content: all.content, footer: all.footer },
   }
 }
 PublishAllAction.displayName = 'PublishAllAction'
+
+/**
+ * And in plain sight: a strip under the Studio's top bar, on every screen, saying how many changes
+ * of this site are waiting (drafts), with the button beside it.
+ */
+export function PublishAllNavbar(props: NavbarProps) {
+  const all = usePublishAll()
+  const client = useClient({ apiVersion })
+  const [waiting, setWaiting] = useState<number | null>(null)
+  useEffect(() => {
+    let live = true
+    let timer = 0
+    const count = () =>
+      client
+        .fetch<{ _id: string; division?: string }[]>(`*[_id in path("drafts.**")]{ _id, division }`, {}, { perspective: 'raw' })
+        .then((d) => live && setWaiting(d.filter((x) => !isOtherSites(x)).length))
+        .catch(() => {})
+    count()
+    // Counted again a moment after anything is edited or published.
+    const sub = client.listen(`*[_id in path("drafts.**")]`, {}, { includeResult: false, visibility: 'query', events: ['mutation'] }).subscribe({
+      next: () => {
+        clearTimeout(timer)
+        timer = window.setTimeout(count, 800)
+      },
+      error: () => {},
+    })
+    return () => {
+      live = false
+      clearTimeout(timer)
+      sub.unsubscribe()
+    }
+  }, [client, all.open])
+  return (
+    <Stack>
+      {props.renderDefault(props)}
+      <Card borderBottom paddingX={3} paddingY={2}>
+        <Flex align="center" justify="flex-end" gap={3}>
+          <Text size={1} muted>
+            {waiting === null ? '' : waiting === 0 ? 'Everything is published' : `${waiting} unpublished ${waiting === 1 ? 'change' : 'changes'}`}
+          </Text>
+          <Button icon={PublishIcon} text="Publish all" tone="positive" mode={waiting ? 'default' : 'ghost'} fontSize={1} padding={2} onClick={all.begin} />
+        </Flex>
+      </Card>
+      {all.open && (
+        <Dialog id="publish-all" header="Publish all changes" width={1} onClose={all.close} onClickOutside={all.close} footer={all.footer}>
+          <Box padding={4}>{all.content}</Box>
+        </Dialog>
+      )}
+    </Stack>
+  )
+}

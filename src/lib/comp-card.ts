@@ -148,8 +148,8 @@ async function drawCard(pdf: PDFDocument, { bold, regular }: { bold: PDFFont; re
     ['WAIST', m.waist ? `${m.waist} cm / ${ascii(cmToInches(m.waist))}` : undefined],
     ['HIPS', m.hips ? `${m.hips} cm / ${ascii(cmToInches(m.hips))}` : undefined],
     ['T-SHIRT', caps(m.shirt)],
-    ['SHOES', m.shoes ? `${m.shoes} EU` : undefined],
     ['PANTS', caps(m.pants)],
+    ['SHOES', m.shoes ? `${m.shoes} EU` : undefined],
     ['HAIR', caps(m.hair)],
     ['EYES', caps(m.eyes)],
   ]

@@ -1,3 +1,4 @@
+import { boardHome, boardLinks, loadBoards } from '@/lib/boards'
 import { DEMO_CONTACT } from '@/lib/copy'
 import { singletonId, sitePath, SITES, type Site } from '@/lib/sites'
 import { sanityFetch } from '@/sanity/lib/client'
@@ -6,6 +7,7 @@ import type { SiteSettings } from '@/sanity/lib/types'
 import { Logo } from './brand/Logo'
 import { HomeLink } from './HomeLink'
 import { MobileMenu } from './MobileMenu'
+import { ModelsMenu } from './ModelsMenu'
 import { SelectionCount } from './selection/SelectionCount'
 import { NavLink } from './NavLink'
 
@@ -19,7 +21,12 @@ import { NavLink } from './NavLink'
  */
 export async function Header({ site }: { site: Site }) {
   const s = SITES[site]
-  const settings = await sanityFetch<SiteSettings | null>(SITE_SETTINGS_QUERY, { id: singletonId('siteSettings', site) }, null, ['siteSettings'])
+  const [settings, boards] = await Promise.all([
+    sanityFetch<SiteSettings | null>(SITE_SETTINGS_QUERY, { id: singletonId('siteSettings', site) }, null, ['siteSettings']),
+    loadBoards(site),
+  ])
+  // More than one board (categories): MODELS opens the list of them.
+  const links = boardLinks(site, boards)
   return (
     <header
       data-site-header
@@ -32,11 +39,11 @@ export async function Header({ site }: { site: Site }) {
         className="flex items-center gap-[var(--nav-gap)] text-[clamp(13px,3.4vw,15px)] font-bold md:text-[clamp(12px,1.333vw,25.6px)] uppercase leading-none [--nav-gap:1.65em]"
         style={{ fontStretch: '80%' }}
       >
-        <NavLink href={sitePath(site, '/models')} className="hidden md:inline">Models</NavLink>
+        {links.length > 1 ? <ModelsMenu boards={links} className="hidden md:inline" /> : <NavLink href={sitePath(site, '/models')} className="hidden md:inline">Models</NavLink>}
         <NavLink href={sitePath(site, '/apply')} className="hidden md:inline">Apply</NavLink>
         <NavLink href={sitePath(site, '/contact')} className="hidden md:inline">Contact</NavLink>
         <SelectionCount className="hidden md:inline" />
-        <MobileMenu site={site} email={settings?.email || DEMO_CONTACT.email} instagram={settings?.instagram || DEMO_CONTACT.instagram} />
+        <MobileMenu site={site} modelsHref={boardHome(site, boards)} boards={links.length > 1 ? links : []} email={settings?.email || DEMO_CONTACT.email} instagram={settings?.instagram || DEMO_CONTACT.instagram} />
       </nav>
     </header>
   )

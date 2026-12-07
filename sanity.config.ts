@@ -10,7 +10,7 @@ import { isOtherSites } from './src/sanity/schemaTypes/division'
 import { structureFor } from './src/sanity/structure'
 import { DotIcon, InchIcon } from './src/sanity/components/WorkspaceIcon'
 import { DriveImageInput } from './src/sanity/drive/DriveImageInput'
-import { PublishAllAction } from './src/sanity/components/PublishAllAction'
+import { PublishAllAction, PublishAllNavbar } from './src/sanity/components/PublishAllAction'
 
 /** The Studio in the sites' black and white: no blue or purple (selection, buttons, focus, links). Green, amber and red stay as status signals. */
 const INK = '#0a0a0a'
@@ -74,6 +74,8 @@ const workspace = (site: Site): WorkspaceOptions => {
       // Publish all: every change waiting in this site's Studio, not only the open document.
       actions: (prev) => [...prev, PublishAllAction].map(ownSiteOnly),
     },
+    // Publish all, in plain sight under the top bar (it is also in each document's menu, next to Publish).
+    studio: { components: { navbar: PublishAllNavbar } },
     // Every image field: "From Google Drive" under it (once the agency's Google keys are set).
     form: { components: { input: DriveImageInput } },
     plugins: [structureTool({ structure: structureFor(site) }), visionTool({ defaultApiVersion: apiVersion })],

@@ -8,7 +8,7 @@
  */
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { useEffect, useState } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { sitePath, SITES, type Site } from '@/lib/sites'
 import { DotBox, Logo } from './brand/Logo'
@@ -19,7 +19,21 @@ import { SiteSwitchLink } from './SiteSwitchLink'
 
 const narrow = { fontStretch: '80%' } as const
 
-export function MobileMenu({ site, email, instagram }: { site: Site; email: string; instagram: string }) {
+export function MobileMenu({
+  site,
+  modelsHref,
+  boards,
+  email,
+  instagram,
+}: {
+  site: Site
+  /** Where Models leads: the main board, or the first category of a site without one. */
+  modelsHref: string
+  /** The site's boards (All and the categories), listed small under Models; empty when there is only one. */
+  boards: { text: string; href: string }[]
+  email: string
+  instagram: string
+}) {
   const [open, setOpen] = useState(false)
   const [forLabel, forBox] = useFitWidth<HTMLSpanElement, HTMLSpanElement>(open)
   const { items, setOpen: openSelection } = useSelection()
@@ -63,8 +77,8 @@ export function MobileMenu({ site, email, instagram }: { site: Site; email: stri
     }
   }, [open])
 
-  const links = [
-    { text: 'Models', href: sitePath(site, '/models') },
+  const links: { text: string; href: string; base?: string }[] = [
+    { text: 'Models', href: modelsHref, base: sitePath(site, '/models') },
     { text: 'Apply', href: sitePath(site, '/apply') },
     { text: 'Contact', href: sitePath(site, '/contact') },
   ]
@@ -98,18 +112,32 @@ export function MobileMenu({ site, email, instagram }: { site: Site; email: stri
             </div>
 
             <nav className="flex flex-1 flex-col justify-center gap-[clamp(4px,1.2vh,12px)] px-gutter py-10" aria-label="Main">
-              {links.map((l, k) => (
-                <Link
-                  key={l.href}
-                  href={l.href}
-                  onClick={() => setOpen(false)}
-                  aria-current={path === l.href || path.startsWith(`${l.href}/`) ? 'page' : undefined}
-                  className="wordmark self-start text-[clamp(44px,15vw,88px)] uppercase leading-[1] aria-[current=page]:opacity-40"
-                  style={type(k)}
-                >
-                  {l.text}
-                </Link>
-              ))}
+              {links.map((l, k) => {
+                const at = l.base ?? l.href
+                return (
+                  <Fragment key={l.href}>
+                    <Link
+                      href={l.href}
+                      onClick={() => setOpen(false)}
+                      aria-current={path === at || path.startsWith(`${at}/`) ? 'page' : undefined}
+                      className="wordmark self-start text-[clamp(44px,15vw,88px)] uppercase leading-[1] aria-[current=page]:opacity-40"
+                      style={type(k)}
+                    >
+                      {l.text}
+                    </Link>
+                    {/* The boards, small, under Models. */}
+                    {l.base && boards.length > 0 && (
+                      <span className="mb-2 mt-1 flex flex-wrap gap-x-5 gap-y-2 text-[15px] font-bold uppercase leading-none" style={{ ...narrow, ...type(k) }}>
+                        {boards.map((b) => (
+                          <Link key={b.href} href={b.href} onClick={() => setOpen(false)} aria-current={path === b.href ? 'page' : undefined} className="py-1 aria-[current=page]:opacity-40">
+                            {b.text}
+                          </Link>
+                        ))}
+                      </span>
+                    )}
+                  </Fragment>
+                )
+              })}
               <button
                 type="button"
                 onClick={() => {

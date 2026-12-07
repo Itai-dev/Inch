@@ -29,17 +29,15 @@ export const BOARD_GAP = '3px'
 export function TalentCard({ talent, priority, n }: { talent: TalentCardType; priority?: boolean; n?: number }) {
   return (
     <article className={`group relative ${n ? 'ruler-cell' : ''}`}>
-      <Link href={talentPath(talent)} className="block">
-        <CardGallery
-          srcs={cardUrls(talent)}
-          alt={talent.name}
-          sizes="(min-width: 1280px) 17vw, (min-width: 1024px) 20vw, (min-width: 640px) 33vw, 50vw"
-          priority={priority}
-        />
-        <h3 className="wordmark mt-3 px-1 text-center text-[19px] uppercase leading-none md:text-[26px]">
-          {talent.name}
-        </h3>
-      </Link>
+      <CardGallery
+        href={talentPath(talent)}
+        srcs={cardUrls(talent)}
+        alt={talent.name}
+        sizes="(min-width: 1280px) 17vw, (min-width: 1024px) 20vw, (min-width: 640px) 33vw, 50vw"
+        priority={priority}
+      >
+        <h3 className="wordmark mt-3 px-1 text-center text-[19px] uppercase leading-none md:text-[26px]">{talent.name}</h3>
+      </CardGallery>
       {n !== undefined && (
         <span aria-hidden className="ruler-seg relative mt-4 block h-[30px]" style={{ width: `calc(100% + ${BOARD_GAP} + ${SEG_OVERLAP})` }}>
           {/* Her number in the middle of her inch, as on the hero ruler. */}

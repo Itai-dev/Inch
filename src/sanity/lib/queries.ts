@@ -20,6 +20,27 @@ export const CATEGORIES_BY_DIVISION_QUERY = defineQuery(
   `*[_type == "category" && division == $division] | order(order asc){ _id, title, "slug": slug.current, division }`,
 )
 
+/** The site's boards: its categories in order, and whether it has a main board (All) at all. `$id` is the site's Site settings id. */
+export const BOARDS_QUERY = defineQuery(
+  `{ "noMain": coalesce(*[_id == $id][0].noMainBoard, false), "categories": *[_type == "category" && division == $division] | order(order asc){ _id, title, "slug": slug.current, division } }`,
+)
+
+/**
+ * Who stands on each board, in order (names and addresses only): a model's page offers the one
+ * before her and the one after on the board it was opened from.
+ */
+export const BOARD_LINES_QUERY = defineQuery(`{
+  "noMain": coalesce(*[_id == $id][0].noMainBoard, false),
+  "main": *[_type == "talent" && division == $division && !coalesce(hidden, false) && !coalesce(offBoard, false)] | order(coalesce(orderRank, "0") asc, name asc){ name, "slug": slug.current, division },
+  "categories": *[_type == "category" && division == $division] | order(order asc){
+    "slug": slug.current,
+    "talents": select(
+      count(models) > 0 => models[@->division == $division && !coalesce(@->hidden, false)]->{ name, "slug": slug.current, division },
+      *[_type == "talent" && division == $division && references(^._id) && !coalesce(hidden, false)] | order(coalesce(orderRank, "0") asc, name asc){ name, "slug": slug.current, division }
+    )
+  }
+}`)
+
 /** The main board (All): every model of the site but the hidden ones and the ones kept to their categories. */
 export const TALENTS_BY_DIVISION_QUERY = defineQuery(
   `*[_type == "talent" && division == $division && !coalesce(hidden, false) && !coalesce(offBoard, false)] | order(coalesce(orderRank, "0") asc, name asc){ ${cardFields}, "pics": portfolio[0...6] }`,

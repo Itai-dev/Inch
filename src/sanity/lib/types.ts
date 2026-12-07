@@ -44,6 +44,11 @@ export type Talent = TalentCard & {
 
 export type Category = { _id: string; title: string; slug: string; division: Division }
 
+/** A site's boards: its categories, and whether it has a main board (All). */
+export type Boards = { noMain: boolean; categories: Category[] }
+type Line = { name: string; slug: string; division: Division }[]
+export type BoardLines = { noMain: boolean; main: Line; categories: { slug: string; talents: Line | null }[] }
+
 export type SiteSettings = { email?: string; phone?: string; address?: string; instagram?: string; hours?: string; prints?: SanityImage[] | null }
 /** The page an applicant sees once the application is sent (each line falls back to the site's own). */
 export type ApplyThanks = { label?: string; title?: string; text?: string }

@@ -19,6 +19,7 @@ import { useReducedMotion } from '@/hooks/useReducedMotion'
 import { instagramUrl } from '@/lib/copy'
 import { siteForDivision, sitePath } from '@/lib/sites'
 import type { Division, Measurements as M, TalentCard } from '@/sanity/lib/types'
+import { BOARD_KEY } from './BoardMark'
 import { measurementRows, UnitToggle, type Unit } from './Measurements'
 import { QuoteMark } from './brand/Marks'
 import { Ruler } from './motion/Ruler'
@@ -106,6 +107,7 @@ export function ModelSheet({
   base,
   compCard,
   closeHref,
+  around = [],
 }: {
   /** For the selection; null for placeholder models. */
   talent: TalentCard | null
@@ -121,6 +123,8 @@ export function ModelSheet({
   base: string
   compCard: string | null
   closeHref: string
+  /** The boards she is on ('' the main one, else a category's address), each with the way back to it and the models before and after her there. */
+  around?: { board: string; home: string; prev?: { name: string; href: string }; next?: { name: string; href: string } }[]
 }) {
   const router = useRouter()
   const reduced = useReducedMotion()
@@ -278,10 +282,34 @@ export function ModelSheet({
 
   const { has, toggle, open: trayOpen, setOpen: setTrayOpen } = useSelection()
 
+  // The board her page was opened from (noted by the board itself), else the first she is on: close
+  // leads back there, and the arrows beside her name go to the model before and after her on it.
+  const from = useSyncExternalStore(
+    noSubscribe,
+    () => {
+      try {
+        return sessionStorage.getItem(BOARD_KEY)
+      } catch {
+        return null
+      }
+    },
+    () => null,
+  )
+  const beside = around.find((a) => a.board === from) ?? around[0]
+  const home = beside?.home ?? closeHref
   const close = useCallback(() => {
     if (hasSitePageBehind()) router.back()
-    else router.push(closeHref)
-  }, [router, closeHref])
+    else router.push(home)
+  }, [router, home])
+  // (Her page takes the other's place in the history: close still goes back to the board.)
+  const modelArrow = (to: { name: string; href: string } | undefined, next: boolean, size: string) =>
+    to && (
+      <Link href={to.href} replace aria-label={`${next ? 'Next' : 'Previous'} model: ${to.name}`} title={to.name} className="intro-fade -m-2 shrink-0 p-2 hover:opacity-60" style={at(INTRO_AT + 200)}>
+        <svg viewBox="0 0 32 24" aria-hidden className={`w-auto ${size} ${next ? '' : 'scale-x-[-1]'}`}>
+          <path d="M1 12h29M20 3l10 9-10 9" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="square" vectorEffect="non-scaling-stroke" />
+        </svg>
+      </Link>
+    )
 
   const open = (s: string) => {
     const b = books.find((x) => x.segment === s)
@@ -656,9 +684,13 @@ export function ModelSheet({
           <Link href={sitePath(siteForDivision(division))} aria-label="Home" className="justify-self-start">
             <BrandMark division={division} className="text-[clamp(46px,4.86vw,70px)]" />
           </Link>
-          <h1 aria-label={name} className="wordmark whitespace-nowrap uppercase" style={{ fontSize: `clamp(${46 * NAME_PER_LOGO}px, ${4.86 * NAME_PER_LOGO}vw, ${70 * NAME_PER_LOGO}px)` }}>
-            <span aria-hidden className="intro-write inline-block" style={write(name)}>{name}</span>
-          </h1>
+          <div className="flex items-center gap-[clamp(18px,2vw,34px)]">
+            {modelArrow(beside?.prev, false, 'h-[clamp(13px,1.15vw,18px)]')}
+            <h1 aria-label={name} className="wordmark whitespace-nowrap uppercase" style={{ fontSize: `clamp(${46 * NAME_PER_LOGO}px, ${4.86 * NAME_PER_LOGO}vw, ${70 * NAME_PER_LOGO}px)` }}>
+              <span aria-hidden className="intro-write inline-block" style={write(name)}>{name}</span>
+            </h1>
+            {modelArrow(beside?.next, true, 'h-[clamp(13px,1.15vw,18px)]')}
+          </div>
           <div className="flex justify-end">
             <button type="button" onClick={closeOrBack} aria-label={backBook ? `Back to ${backBook.title}` : 'Close'} className="hover:opacity-60">
               <svg viewBox="0 0 24 24" className="size-[26px]" aria-hidden>
@@ -674,9 +706,13 @@ export function ModelSheet({
             <Link href={sitePath(siteForDivision(division))} aria-label="Home" className="justify-self-start">
               <BrandMark division={division} className="text-[32px] md:text-[48px]" />
             </Link>
-            <h1 aria-label={name} className="wordmark text-center text-[calc(32px*var(--name-per-logo))] uppercase md:text-[calc(48px*var(--name-per-logo))]" style={{ '--name-per-logo': NAME_PER_LOGO } as React.CSSProperties}>
-              <span aria-hidden className="intro-write inline-block" style={write(name)}>{name}</span>
-            </h1>
+            <div className="flex min-w-0 items-center justify-center gap-3 md:gap-5">
+              {modelArrow(beside?.prev, false, 'h-[11px] md:h-[14px]')}
+              <h1 aria-label={name} className="wordmark min-w-0 text-center text-[calc(32px*var(--name-per-logo))] uppercase md:text-[calc(48px*var(--name-per-logo))]" style={{ '--name-per-logo': NAME_PER_LOGO } as React.CSSProperties}>
+                <span aria-hidden className="intro-write inline-block" style={write(name)}>{name}</span>
+              </h1>
+              {modelArrow(beside?.next, true, 'h-[11px] md:h-[14px]')}
+            </div>
             <button type="button" onClick={closeOrBack} aria-label={backBook ? `Back to ${backBook.title}` : 'Close'} className="-m-2 justify-self-end p-2 hover:opacity-60">
               <svg viewBox="0 0 24 24" className="size-6 md:size-[26px]" aria-hidden>
                 <path d="M3 3l18 18M21 3L3 21" stroke="currentColor" strokeWidth="3" />

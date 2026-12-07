@@ -11,6 +11,15 @@ export const siteSettings = defineType({
   __experimental_omnisearch_visibility: false,
   fields: [
     defineField({ name: 'title', title: 'Site title', type: 'string' }),
+    // No main board: the site's models are only in its categories (MODELS opens the list of them).
+    defineField({
+      name: 'noMainBoard',
+      title: 'Categories only (no “All” board)',
+      description:
+        'On: the site has no “All” board. Models are shown only in the categories they are added to, and MODELS in the menu opens the list of categories. (No need to mark each model “Categories only”.)',
+      type: 'boolean',
+      initialValue: false,
+    }),
     defineField({ name: 'description', title: 'SEO description', description: 'What search engines show under the site’s name.', type: 'text', rows: 3 }),
     defineField({
       name: 'driveFolder',
