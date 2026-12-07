@@ -497,6 +497,28 @@ export function ModelSheet({
       </div>
     ) : null
 
+  // A name on two lines: its box as wide as its longest line (not the whole row), so the arrows
+  // either side stay close to it.
+  const nameRef = useRef<HTMLHeadingElement>(null)
+  useLayoutEffect(() => {
+    const h = nameRef.current
+    if (!h) return
+    const fit = () => {
+      h.style.width = ''
+      // (The words themselves, line by line: not the box they are written in.)
+      const text = h.querySelector('span')?.firstChild
+      if (!text) return
+      const r = document.createRange()
+      r.selectNodeContents(text)
+      const lines = [...r.getClientRects()]
+      const tops = new Set(lines.map((l) => Math.round(l.top)))
+      if (tops.size > 1) h.style.width = `${Math.ceil(Math.max(...lines.map((l) => l.width))) + 1}px`
+    }
+    fit()
+    addEventListener('resize', fit)
+    return () => removeEventListener('resize', fit)
+  }, [name])
+
   // The sizes in columns never run past the edge: a long one (LIGHT BROWN) makes them all a little
   // smaller, just enough for the widest row to fit, on every phone.
   useLayoutEffect(() => {
@@ -708,7 +730,7 @@ export function ModelSheet({
             </Link>
             <div className="flex min-w-0 items-center justify-center gap-3 md:gap-5">
               {modelArrow(beside?.prev, false, 'h-[11px] md:h-[14px]')}
-              <h1 aria-label={name} className="wordmark min-w-0 text-center text-[calc(32px*var(--name-per-logo))] uppercase md:text-[calc(48px*var(--name-per-logo))]" style={{ '--name-per-logo': NAME_PER_LOGO } as React.CSSProperties}>
+              <h1 ref={nameRef} aria-label={name} className="wordmark min-w-0 text-center text-[calc(32px*var(--name-per-logo))] uppercase md:text-[calc(48px*var(--name-per-logo))]" style={{ '--name-per-logo': NAME_PER_LOGO } as React.CSSProperties}>
                 <span aria-hidden className="intro-write inline-block" style={write(name)}>{name}</span>
               </h1>
               {modelArrow(beside?.next, true, 'h-[11px] md:h-[14px]')}
