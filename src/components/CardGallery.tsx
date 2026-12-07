@@ -2,7 +2,7 @@
 
 import Image from 'next/image'
 import Link from 'next/link'
-import { useRef, useState, type ReactNode } from 'react'
+import { useRef, type ReactNode } from 'react'
 
 const arrowCls =
   'pointer-events-auto grid size-8 place-items-center rounded-full border border-white/70 bg-white/60 backdrop-blur transition-opacity hover:bg-white/85'
@@ -11,18 +11,19 @@ const arrowCls =
  * A model's card: her picture with a few more of her book behind it, and (the children) her name
  * under it, all one link to her page. The pictures change only when asked to: swiped sideways on
  * a phone (each snaps into place), on a computer by the two arrows that show over the picture
- * while the pointer is on the card (never by the pointer just passing). Small marks under the
- * picture show which one is up. One picture: just the picture.
+ * while the pointer is on the card (never by the pointer just passing). Nothing marks that there
+ * are more: the card looks like a single picture until then. One picture: just the picture.
  */
 export function CardGallery({ href, srcs, alt, sizes, priority, children }: { href: string; srcs: string[]; alt: string; sizes: string; priority?: boolean; children?: ReactNode }) {
   const track = useRef<HTMLDivElement>(null)
-  const [at, setAt] = useState(0)
+  // Which picture is up (read when an arrow is pressed).
+  const at = useRef(0)
   const n = srcs.length
   // The next (or the one before), round and round.
   const go = (d: number) => {
     const el = track.current
     if (!el) return
-    el.scrollTo({ left: ((at + d + n) % n) * el.clientWidth, behavior: 'smooth' })
+    el.scrollTo({ left: ((at.current + d + n) % n) * el.clientWidth, behavior: 'smooth' })
   }
   return (
     <>
@@ -32,8 +33,7 @@ export function CardGallery({ href, srcs, alt, sizes, priority, children }: { hr
           className="relative flex aspect-[3/4] snap-x snap-mandatory overflow-x-auto overflow-y-hidden overscroll-x-contain bg-line [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           onScroll={(e) => {
             const el = e.currentTarget
-            const k = Math.round(el.scrollLeft / Math.max(1, el.clientWidth))
-            if (k !== at) setAt(k)
+            at.current = Math.round(el.scrollLeft / Math.max(1, el.clientWidth))
           }}
         >
           {srcs.map((src, k) => (
@@ -50,11 +50,6 @@ export function CardGallery({ href, srcs, alt, sizes, priority, children }: { hr
             </div>
           ))}
         </div>
-        {/* (Kept, empty, under a single picture too: the names along a row stay level.) */}
-        <span aria-hidden className="mt-2 flex h-[5px] justify-center gap-[5px]">
-          {n > 1 &&
-            srcs.map((src, k) => <span key={src} className={`block size-[5px] transition-colors duration-300 ${k === at ? 'bg-fg' : 'bg-fg/20'}`} />)}
-        </span>
         {children}
       </Link>
       {/* The arrows, over the picture's two sides (outside the link: they change the picture, not the page).
