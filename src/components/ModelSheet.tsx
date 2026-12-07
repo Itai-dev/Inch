@@ -727,12 +727,10 @@ export function ModelSheet({
             <Link href={sitePath(siteForDivision(division))} aria-label="Home" className="justify-self-start">
               <BrandMark division={division} className="text-[32px] md:text-[48px]" />
             </Link>
-            <div className="flex min-w-0 items-center justify-center gap-3 md:gap-5">
-              {modelArrow(beside?.prev, false, 'size-[15px] md:size-[18px]')}
+            <div className="flex min-w-0 items-center justify-center">
               <h1 ref={nameRef} aria-label={name} className="wordmark min-w-0 text-center text-[calc(32px*var(--name-per-logo))] uppercase md:text-[calc(48px*var(--name-per-logo))]" style={{ '--name-per-logo': NAME_PER_LOGO } as React.CSSProperties}>
                 <span aria-hidden className="intro-write inline-block" style={write(name)}>{name}</span>
               </h1>
-              {modelArrow(beside?.next, true, 'size-[15px] md:size-[18px]')}
             </div>
             <button type="button" onClick={closeOrBack} aria-label={backBook ? `Back to ${backBook.title}` : 'Close'} className="-m-2 justify-self-end p-2 hover:opacity-60">
               <svg viewBox="0 0 24 24" className="size-6 md:size-[26px]" aria-hidden>
@@ -740,6 +738,13 @@ export function ModelSheet({
               </svg>
             </button>
           </div>
+          {/* The model before and after her: < > side by side under her name (beside the close on a computer). */}
+          {(beside?.prev || beside?.next) && (
+            <div className="-mt-3 flex items-center justify-center gap-6 sm:-mt-1">
+              {modelArrow(beside?.prev, false, 'size-[17px] md:size-[19px]')}
+              {modelArrow(beside?.next, true, 'size-[17px] md:size-[19px]')}
+            </div>
+          )}
           {!tall &&
             (per === 1
               ? stats.length > 7

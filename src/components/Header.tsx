@@ -36,7 +36,7 @@ export async function Header({ site }: { site: Site }) {
         <Logo division={s.division} className="text-[48px] md:text-[70px]" />
       </HomeLink>
       <nav
-        className="flex items-center gap-[var(--nav-gap)] text-[clamp(13px,3.4vw,15px)] font-bold md:text-[clamp(12px,1.333vw,25.6px)] uppercase leading-none [--nav-gap:1.65em]"
+        className="flex items-center gap-[var(--nav-gap)] text-[clamp(13px,3.4vw,15px)] font-bold min-[600px]:text-[21px] md:text-[clamp(12px,1.333vw,25.6px)] uppercase leading-none [--nav-gap:1.65em]"
         style={{ fontStretch: '80%' }}
       >
         {links.length > 1 ? <ModelsMenu boards={links} className="hidden md:inline" /> : <NavLink href={sitePath(site, '/models')} className="hidden md:inline">Models</NavLink>}
