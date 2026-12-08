@@ -91,14 +91,14 @@ async function drawPolaroids(pdf: PDFDocument, { bold }: { bold: PDFFont; regula
 }
 
 /** The agency's mark (” or ■) at the foot's right, top-aligned with the name's cap height. */
-function drawMark(page: PDFPage, site: Site) {
+function drawMark(page: PDFPage, site: Site, right = W - M) {
   const markH = 18
   const markTop = FOOT - 36 + 17
   if (SITES[site].division === 'men') {
-    page.drawRectangle({ x: W - M - markH * 0.7, y: markTop - markH * 0.7, width: markH * 0.7, height: markH * 0.7, color: INK })
+    page.drawRectangle({ x: right - markH * 0.7, y: markTop - markH * 0.7, width: markH * 0.7, height: markH * 0.7, color: INK })
   } else {
     const k = markH / 72 // brand ” is 64×72
-    for (const d of [LEFT_PATH, RIGHT_PATH]) page.drawSvgPath(d, { x: W - M - 64 * k, y: markTop, scale: k, color: INK })
+    for (const d of [LEFT_PATH, RIGHT_PATH]) page.drawSvgPath(d, { x: right - 64 * k, y: markTop, scale: k, color: INK })
   }
 }
 
@@ -136,7 +136,9 @@ async function drawCard(pdf: PDFDocument, { bold, regular }: { bold: PDFFont; re
     fitIn(img, gridX + col * (cellW + gap), FOOT + (1 - row) * (cellH + gap), cellW, cellH)
   })
 
-  // Footer: name, measurements, agency.
+  // Footer: name, measurements, agency, lined up with the pictures' edges (L and R).
+  const L = coverX
+  const R = coverX + blockW
   const text = (s: string, x: number, y: number, size: number, font: PDFFont, color = INK) =>
     page.drawText(safe(s, font), { x, y, size, font, color })
 
@@ -145,9 +147,9 @@ async function drawCard(pdf: PDFDocument, { bold, regular }: { bold: PDFFont; re
   const nameW = bold.widthOfTextAtSize(name, NAME_PT)
   const base = FOOT - 36
   // The name on its own; the agency's mark stands at the right.
-  text(name, M, base, NAME_PT, bold)
-  const end = M + nameW
-  link(pdf, page, [M, base - 4, end, base + 20], url)
+  text(name, L, base, NAME_PT, bold)
+  const end = L + nameW
+  link(pdf, page, [L, base - 4, end, base + 20], url)
 
   // As on the site: the label regular and muted, the value bold.
   const m = t.measurements ?? {}
@@ -165,14 +167,14 @@ async function drawCard(pdf: PDFDocument, { bold, regular }: { bold: PDFFont; re
   const right = (s: string, y: number, size: number, font: PDFFont, color = INK) => {
     const v = safe(s, font)
     const w = font.widthOfTextAtSize(v, size)
-    page.drawText(v, { x: W - M - w, y, size, font, color })
+    page.drawText(v, { x: R - w, y, size, font, color })
     return w
   }
   // Agency mark (” or ■), not the full wordmark.
-  drawMark(page, site)
+  drawMark(page, site, R)
   // The way back to her page, then the agency's contact.
   const viewW = right(`VIEW ONLINE  ${url.replace(/^https?:\/\//, '')}`, FOOT - 58, 8, bold)
-  link(pdf, page, [W - M - viewW, FOOT - 61, W - M, FOOT - 50], url)
+  link(pdf, page, [R - viewW, FOOT - 61, R, FOOT - 50], url)
   // As on the site: the Studio's details, else the demo ones until they're set.
   const contact = [settings?.email || DEMO_CONTACT.email, settings?.phone || DEMO_CONTACT.phone, (settings?.instagram || DEMO_CONTACT.instagram).replace(/^https?:\/\/(www\.)?instagram\.com\//, '@').replace(/\/$/, '')]
   const contactW = right(contact.filter(Boolean).join('   '), FOOT - 72, 8, regular, MUTED)
@@ -180,9 +182,9 @@ async function drawCard(pdf: PDFDocument, { bold, regular }: { bold: PDFFont; re
   // The sizes in one line, up to the agency's lines on the right: with all of them filled in, closer together.
   const filled = rows.filter((r): r is [string, string] => !!r[1])
   const widths = filled.map(([k, v]) => Math.max(bold.widthOfTextAtSize(safe(v, bold), 9), regular.widthOfTextAtSize(k, 7)))
-  const room = W - 2 * M - Math.max(viewW, contactW) - 24
+  const room = R - L - Math.max(viewW, contactW) - 24
   const statGap = filled.length > 1 ? Math.max(6, Math.min(18, (room - widths.reduce((a, b) => a + b, 0)) / (filled.length - 1))) : 0
-  let x = M
+  let x = L
   filled.forEach(([k, v], i) => {
     text(k, x, FOOT - 58, 7, regular, MUTED)
     text(v, x, FOOT - 70, 9, bold)
