@@ -55,7 +55,7 @@ export const siteSettings = defineType({
           title: 'Text',
           type: 'text',
           rows: 3,
-          placeholder: 'We’ve received your application. If there’s a fit, we’ll be in touch by email or phone.\n\nAlready applied and haven’t heard from us yet? No need to send it again — we’re on it.',
+          placeholder: 'We appreciate your interest in INCH”. If we see a potential fit for representation, we’ll contact you by email or phone within 48 hours.\n\nIf you haven’t heard from us after 48 hours, it’s likely we didn’t find a fit at this time.',
         }),
       ],
     }),

@@ -105,26 +105,35 @@ function drawMark(page: PDFPage, site: Site) {
 async function drawCard(pdf: PDFDocument, { bold, regular }: { bold: PDFFont; regular: PDFFont }, t: Talent, site: Site, settings: SiteSettings | null, origin: string) {
   const page = pdf.addPage([W, H])
 
-  // Images: cover left (3:4), 2×2 grid right.
+  // Images: the cover left, four more in a 2×2 grid right, every cell 3:4 like the pictures
+  // themselves, the whole block in the middle between the margins. Each picture whole: fitted into
+  // its cell, never cropped (one shaped otherwise leaves a little white either side).
   const areaH = H - M - FOOT
-  const coverW = Math.round((areaH * 3) / 4)
   const gap = 8
-  const gridX = M + coverW + gap
-  const cellW = (W - M - gridX - gap) / 2
   const cellH = (areaH - gap) / 2
+  const cellW = (cellH * 3) / 4
+  const coverW = (areaH * 3) / 4
+  const blockW = coverW + gap + cellW * 2 + gap
+  const coverX = (W - blockW) / 2
+  const gridX = coverX + coverW + gap
   const book = (t.portfolio ?? []).filter((i) => i.asset)
   const coverSrc = t.cover?.asset ? t.cover : book[0]
   const rest = book.filter((i) => i.asset?._ref !== coverSrc?.asset?._ref).slice(0, 4)
 
   const [coverImg, ...gridImgs] = await Promise.all(
-    [coverSrc, ...rest].map((img, k) => (img ? embed(pdf, img, k === 0 ? coverW : cellW, k === 0 ? areaH : cellH) : null)),
+    [coverSrc, ...rest].map((img, k) => (img ? embed(pdf, img, k === 0 ? coverW : cellW, k === 0 ? areaH : cellH, false) : null)),
   )
-  if (coverImg) page.drawImage(coverImg, { x: M, y: FOOT, width: coverW, height: areaH })
+  // A picture as large as fits in its cell, in the middle of it.
+  const fitIn = (img: PDFImage, x: number, y: number, w: number, h: number) => {
+    const k = Math.min(w / img.width, h / img.height)
+    page.drawImage(img, { x: x + (w - img.width * k) / 2, y: y + (h - img.height * k) / 2, width: img.width * k, height: img.height * k })
+  }
+  if (coverImg) fitIn(coverImg, coverX, FOOT, coverW, areaH)
   gridImgs.forEach((img, k) => {
     if (!img) return
     const col = k % 2
     const row = Math.floor(k / 2)
-    page.drawImage(img, { x: gridX + col * (cellW + gap), y: FOOT + (1 - row) * (cellH + gap), width: cellW, height: cellH })
+    fitIn(img, gridX + col * (cellW + gap), FOOT + (1 - row) * (cellH + gap), cellW, cellH)
   })
 
   // Footer: name, measurements, agency.
@@ -197,9 +206,9 @@ function link(pdf: PDFDocument, page: PDFPage, rect: [number, number, number, nu
   else page.node.set(PDFName.of('Annots'), pdf.context.obj([annot]))
 }
 
-/** Fetch a Sanity image cropped (hotspot-aware) to the box, as JPEG. */
-async function embed(pdf: PDFDocument, img: SanityImage, w: number, h: number): Promise<PDFImage | null> {
-  const url = urlFor(img).width(Math.round(w * 2.5)).height(Math.round(h * 2.5)).fit('crop').format('jpg').quality(85).url()
+/** Fetch a Sanity image as JPEG: cropped (hotspot-aware) to the box, or (`crop` off) whole, as large as fits in it. */
+async function embed(pdf: PDFDocument, img: SanityImage, w: number, h: number, crop = true): Promise<PDFImage | null> {
+  const url = urlFor(img).width(Math.round(w * 2.5)).height(Math.round(h * 2.5)).fit(crop ? 'crop' : 'max').format('jpg').quality(85).url()
   const res = await fetch(url, { headers: { accept: 'image/jpeg' } }).catch(() => null)
   if (!res?.ok) return null
   const buf = new Uint8Array(await res.arrayBuffer())

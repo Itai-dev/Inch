@@ -93,7 +93,6 @@ export default async function ContactPage({ params }: PageProps<'/[site]/contact
     { label: 'Hours', text: hours },
   ]
 
-  const BRIEF = 'Send us the brief: dates, location and usage. We come back with a shortlist from the board.'
   const bookings = enquiryMailto(email, { brand })
   return (
     // The first screen under the header; scrolling on reaches the footer.
@@ -107,7 +106,7 @@ export default async function ContactPage({ params }: PageProps<'/[site]/contact
         <Details rows={right} at={1000} align="right" />
       </div>
       {/* Phones: what the page is for first. The bookings address large, as in the footer, with the
-          brief under it; the other details two by two; then the pile, smaller. */}
+          the other details under it, two by two; then the pile, smaller. */}
       <div className="flex flex-col gap-10 px-gutter pb-16 pt-6 md:hidden">
         <div className="flex flex-col gap-3">
           <p className="uppercase text-muted" style={{ fontStretch: '80%' }}>
@@ -116,12 +115,9 @@ export default async function ContactPage({ params }: PageProps<'/[site]/contact
           <a href={bookings} className="ink-line wordmark w-fit text-[clamp(28px,8.6vw,44px)] leading-none">
             <TypeText text={email} at={300} ms={24} />
           </a>
-          <p className="max-w-[440px] text-[15px] leading-snug text-muted">
-            <TypeText text={BRIEF} at={typeEnd(email, 300, 24)} ms={10} />
-          </p>
         </div>
         <div className="grid grid-cols-2 gap-x-6 gap-y-6 [&>dl]:contents">
-          <Details rows={[...left.slice(1), ...right]} at={typeEnd(BRIEF, typeEnd(email, 300, 24), 10) + 100} />
+          <Details rows={[...left.slice(1), ...right]} at={typeEnd(email, 300, 24) + 100} />
         </div>
         {prints.length > 0 && <PrintPile prints={prints} className="mx-auto aspect-[600/720] w-[min(62vw,280px)]" />}
       </div>

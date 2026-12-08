@@ -134,6 +134,8 @@ body {
   50% { opacity: 0; }
   70%, 100% { opacity: 1; }
 }
+/* The phone menu's boards, typed in under Models as it is pressed. */
+.menu-boards { animation: menu-type 0.3s steps(6) both; }
 @keyframes menu-type {
   from { clip-path: inset(-25% 100% -25% -10%); }
   to { clip-path: inset(-25% -10% -25% -10%); }

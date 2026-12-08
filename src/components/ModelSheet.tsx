@@ -732,19 +732,17 @@ export function ModelSheet({
                 <span aria-hidden className="intro-write inline-block" style={write(name)}>{name}</span>
               </h1>
             </div>
-            <button type="button" onClick={closeOrBack} aria-label={backBook ? `Back to ${backBook.title}` : 'Close'} className="-m-2 justify-self-end p-2 hover:opacity-60">
-              <svg viewBox="0 0 24 24" className="size-6 md:size-[26px]" aria-hidden>
-                <path d="M3 3l18 18M21 3L3 21" stroke="currentColor" strokeWidth="3" />
-              </svg>
-            </button>
-          </div>
-          {/* The model before and after her: < > side by side under her name (beside the close on a computer). */}
-          {(beside?.prev || beside?.next) && (
-            <div className="-mt-3 flex items-center justify-center gap-6 sm:-mt-1">
-              {modelArrow(beside?.prev, false, 'size-[17px] md:size-[19px]')}
-              {modelArrow(beside?.next, true, 'size-[17px] md:size-[19px]')}
+            {/* The model before and after her, < >, beside the close (as on a computer). */}
+            <div className="flex items-center justify-self-end gap-3.5 md:gap-5">
+              {modelArrow(beside?.prev, false, 'size-[15px] md:size-[19px]')}
+              {modelArrow(beside?.next, true, 'size-[15px] md:size-[19px] mr-1.5 md:mr-3')}
+              <button type="button" onClick={closeOrBack} aria-label={backBook ? `Back to ${backBook.title}` : 'Close'} className="-m-2 p-2 hover:opacity-60">
+                <svg viewBox="0 0 24 24" className="size-6 md:size-[26px]" aria-hidden>
+                  <path d="M3 3l18 18M21 3L3 21" stroke="currentColor" strokeWidth="3" />
+                </svg>
+              </button>
             </div>
-          )}
+          </div>
           {!tall &&
             (per === 1
               ? stats.length > 7

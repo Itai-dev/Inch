@@ -66,8 +66,7 @@ export async function Footer({ site }: { site: Site }) {
   // When each piece starts typing (ms after the footer comes into view).
   const emailAt = 160
   const enquiry = enquiryMailto(email, { brand: s.brand })
-  const BRIEF = 'Send us the brief: dates, location and usage. We come back with a shortlist from the board.'
-  const ctaAt = typeEnd(BRIEF, typeEnd(email, emailAt, 24), 10) + 100
+  const ctaAt = typeEnd(email, emailAt, 24) + 100
   const colAt = (c: number) => 300 + c * 160
   const cut = (at: number) => ({ '--at': `${at}ms` }) as React.CSSProperties
 
@@ -81,9 +80,6 @@ export async function Footer({ site }: { site: Site }) {
             <a href={enquiry} className="ink-line wordmark w-fit text-[clamp(30px,9vw,44px)] leading-none md:text-[clamp(30px,3.6vw,64px)]">
               <TypeText text={email} at={emailAt} ms={24} />
             </a>
-            <p className="max-w-[440px] text-[15px] leading-snug text-[#8a8a8a]">
-              <TypeText text={BRIEF} at={typeEnd(email, emailAt, 24)} ms={10} />
-            </p>
             <div className="mt-4 flex flex-wrap gap-3">
               {/* Booking starts on the board: choose the models, then send the selection. */}
               <Link href={sitePath(site, '/models')} className="type-char flex h-12 w-fit items-center bg-paper px-7 text-[14px] font-bold uppercase text-ink hover:opacity-85" style={{ fontStretch: '80%', ...cut(ctaAt) }}>

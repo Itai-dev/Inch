@@ -34,7 +34,13 @@ export function MobileMenu({
   email: string
   instagram: string
 }) {
-  const [open, setOpen] = useState(false)
+  const [open, setMenuOpen] = useState(false)
+  // The boards under Models: shown once Models is pressed, folded again whenever the menu closes.
+  const [showBoards, setShowBoards] = useState(false)
+  const setOpen = (v: boolean) => {
+    setMenuOpen(v)
+    if (!v) setShowBoards(false)
+  }
   const [forLabel, forBox] = useFitWidth<HTMLSpanElement, HTMLSpanElement>(open)
   const { items, setOpen: openSelection } = useSelection()
   const path = usePathname().replace(/^\/inch(?=\/|$)/, '') || '/'
@@ -116,18 +122,31 @@ export function MobileMenu({
                 const at = l.base ?? l.href
                 return (
                   <Fragment key={l.href}>
-                    <Link
-                      href={l.href}
-                      onClick={() => setOpen(false)}
-                      aria-current={path === at || path.startsWith(`${at}/`) ? 'page' : undefined}
-                      className="wordmark self-start text-[clamp(44px,15vw,88px)] uppercase leading-[1] aria-[current=page]:opacity-40"
-                      style={type(k)}
-                    >
-                      {l.text}
-                    </Link>
-                    {/* The boards, small, under Models. */}
-                    {l.base && boards.length > 0 && (
-                      <span className="mb-2 mt-1 flex flex-wrap gap-x-5 gap-y-2 text-[15px] font-bold uppercase leading-none" style={{ ...narrow, ...type(k) }}>
+                    {/* Models, where there are boards: a press shows them, small, under it. */}
+                    {l.base && boards.length > 0 ? (
+                      <button
+                        type="button"
+                        onClick={() => setShowBoards((v) => !v)}
+                        aria-expanded={showBoards}
+                        aria-current={path === at || path.startsWith(`${at}/`) ? 'page' : undefined}
+                        className="wordmark self-start text-left text-[clamp(44px,15vw,88px)] uppercase leading-[1] aria-[current=page]:opacity-40"
+                        style={type(k)}
+                      >
+                        {l.text}
+                      </button>
+                    ) : (
+                      <Link
+                        href={l.href}
+                        onClick={() => setOpen(false)}
+                        aria-current={path === at || path.startsWith(`${at}/`) ? 'page' : undefined}
+                        className="wordmark self-start text-[clamp(44px,15vw,88px)] uppercase leading-[1] aria-[current=page]:opacity-40"
+                        style={type(k)}
+                      >
+                        {l.text}
+                      </Link>
+                    )}
+                    {l.base && boards.length > 0 && showBoards && (
+                      <span className="menu-boards mb-2 mt-1 flex flex-wrap gap-x-5 gap-y-2 text-[15px] font-bold uppercase leading-none" style={narrow}>
                         {boards.map((b) => (
                           <Link key={b.href} href={b.href} onClick={() => setOpen(false)} aria-current={path === b.href ? 'page' : undefined} className="py-1 aria-[current=page]:opacity-40">
                             {b.text}

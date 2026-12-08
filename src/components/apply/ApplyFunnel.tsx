@@ -56,10 +56,10 @@ const initial: Data = {
 }
 
 const SLOTS: { pose: Pose; label: string; hint: string }[] = [
-  { pose: 'portrait', label: 'Portrait', hint: 'Face, straight on' },
+  { pose: 'portrait', label: 'Portrait', hint: 'Face forward' },
   { pose: 'medium', label: 'Medium', hint: 'Waist up' },
   { pose: 'full-body', label: 'Full body', hint: 'Head to toe' },
-  { pose: 'profile', label: 'Profile', hint: 'Turn to the side' },
+  { pose: 'profile', label: 'Profile', hint: 'Side view' },
 ]
 
 /** Step numbers on the ruler (the guardian step belongs to 01). */
@@ -576,7 +576,7 @@ export function ApplyFunnel({ site, scoutingEmail, thanks }: { site: Site; image
   const thanksLabel = thanks?.label?.trim() || 'Application received'
   const who = d.firstName.trim()
   const thanksTitle = (thanks?.title?.trim() || 'Thank you, {name}.').replace(who ? /\{name\}/g : /\s*,?\s*\{name\}/g, who)
-  const thanksText = thanks?.text?.trim() || 'We’ve received your application. If there’s a fit, we’ll be in touch by email or phone.\n\nAlready applied and haven’t heard from us yet? No need to send it again — we’re on it.'
+  const thanksText = thanks?.text?.trim() || 'We appreciate your interest in INCH”. If we see a potential fit for representation, we’ll contact you by email or phone within 48 hours.\n\nIf you haven’t heard from us after 48 hours, it’s likely we didn’t find a fit at this time.'
   if (step === 'done')
     body = (
       <div className="mx-auto flex w-full max-w-[640px] flex-col items-start justify-center gap-6 px-gutter py-16 md:min-h-[calc(100dvh-120px)]">
@@ -778,7 +778,7 @@ export function ApplyFunnel({ site, scoutingEmail, thanks }: { site: Site; image
 
           {step === 'digitals' && (
             <form className="flex flex-col gap-9" onSubmit={(e) => { e.preventDefault(); next() }}>
-              <p className="max-w-[520px] text-[16px] leading-snug">Four photos taken today. Daylight, no make-up, hair back, fitted clothes, plain wall. Phone photos are perfect.</p>
+              <p className="max-w-[520px] text-[16px] leading-snug">Please upload four photos taken in natural daylight against a plain wall. Wear fitted clothing, pull your hair back, and no makeup, please. Photos taken with your phone are just fine.</p>
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                 {SLOTS.map((s) => {
                   const p = photos[s.pose]
