@@ -3,6 +3,8 @@ export type Division = 'women' | 'men'
 export type SanityImage = {
   _key?: string
   asset?: { _ref: string }
+  /** A crop set in the Studio: the share cut from each side. */
+  crop?: { top?: number; bottom?: number; left?: number; right?: number } | null
   alt?: string
   publication?: string
   photographer?: string

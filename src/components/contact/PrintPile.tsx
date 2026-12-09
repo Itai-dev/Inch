@@ -11,7 +11,8 @@
 import Image from 'next/image'
 import { useEffect, useRef, useState } from 'react'
 
-export type Print = { src: string; alt: string }
+/** `ratio`: the picture's own width to its height; the print takes that shape. */
+export type Print = { src: string; alt: string; ratio?: number }
 
 /** Each print: its width (share of the pile's), shape, where its centre lands (% of the pile) and its angle. Back to front. */
 const LAYOUT = [
@@ -160,7 +161,8 @@ export function PrintPile({ prints, className = '' }: { prints: Print[]; classNa
             style={{
               left: `${l.x}%`,
               top: `${l.y}%`,
-              width: `${l.w}%`,
+              // (Its place's width, kept to what suits its shape: an upright picture narrower, a wide one wider.)
+              width: `${!p.ratio ? l.w : p.ratio >= 1.1 ? Math.max(l.w, 68) : p.ratio > 0.9 ? 60 : Math.min(l.w, 58)}%`,
               zIndex: k + 1,
               // A jump cut in, then a short, quick drop onto the pile (no scaling).
               opacity: down ? 1 : 0,
@@ -169,8 +171,8 @@ export function PrintPile({ prints, className = '' }: { prints: Print[]; classNa
             }}
           >
             <div className="bg-white p-[2.4%] transition-[transform,box-shadow] duration-300 ease-out" style={{ boxShadow: SHADOW }}>
-              <span className="relative block overflow-hidden bg-line" style={{ aspectRatio: l.aspect }}>
-                <Image src={p.src} alt={p.alt} fill draggable={false} sizes="(min-width: 768px) 26vw, 60vw" unoptimized={p.src.endsWith('.svg')} className="pointer-events-none object-cover grayscale contrast-[1.06]" />
+              <span className="relative block overflow-hidden bg-line" style={{ aspectRatio: p.ratio ? String(p.ratio) : l.aspect }}>
+                <Image src={p.src} alt={p.alt} fill draggable={false} sizes="(min-width: 768px) 26vw, 60vw" unoptimized={p.src.endsWith('.svg')} className="pointer-events-none object-cover" />
               </span>
             </div>
           </figure>

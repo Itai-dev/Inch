@@ -69,17 +69,16 @@ export default async function ContactPage({ params }: PageProps<'/[site]/contact
   // The Contact page's own photos (Studio › Contact page › Photos), in their order; else the board's.
   const chosen = (s?.prints ?? []).filter((i) => i?.asset).map((img) => ({ img, name: img.alt || brand }))
   const fromBoard = Array.from({ length: Math.max(0, ...own.map((l) => l.length)) }, (_, i) => own.flatMap((l, m) => (l[i] ? [{ img: l[i], name: real[m].name }] : []))).flat()
-  // Eight prints: the real pictures, round again if there are fewer (a different crop each time round).
-  const PRINTS = 8
+  // The prints: each picture once, whole and in its own shape and colours (up to eight).
   const interleaved = chosen.length ? chosen : fromBoard
-  const prints: Print[] = interleaved.length
-    ? Array.from({ length: Math.max(interleaved.length, PRINTS) }, (_, i) => {
-        const { img, name } = interleaved[i % interleaved.length]
-        const round = Math.floor(i / interleaved.length)
-        const shot = urlFor(img).width(900)
-        return { src: (round ? shot.height(1100).focalPoint(0.5, round % 2 ? 0.25 : 0.7).fit('crop') : shot).url(), alt: img.alt || name }
-      })
-    : []
+  const prints: Print[] = interleaved.map(({ img, name }) => {
+    // (Sanity asset refs carry the size: image-<hash>-1500x1000-jpg; a crop set in the Studio counts.)
+    const m = img.asset!._ref.match(/-(\d+)x(\d+)-/)
+    const c = img.crop
+    const w = m ? Number(m[1]) * (1 - (c?.left ?? 0) - (c?.right ?? 0)) : 3
+    const h = m ? Number(m[2]) * (1 - (c?.top ?? 0) - (c?.bottom ?? 0)) : 4
+    return { src: urlFor(img).width(900).url(), alt: img.alt || name, ratio: w / h }
+  })
 
   const left: Row[] = [
     // Bookings: an email with the brief laid out, so the client only fills it in.
