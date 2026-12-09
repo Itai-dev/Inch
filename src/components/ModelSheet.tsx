@@ -22,6 +22,7 @@ import type { Division, Measurements as M, TalentCard } from '@/sanity/lib/types
 import { BOARD_KEY } from './BoardMark'
 import { measurementRows, UnitToggle, type Unit } from './Measurements'
 import { QuoteMark } from './brand/Marks'
+import { Lightbox } from './motion/Lightbox'
 import { Ruler } from './motion/Ruler'
 import { TypeText } from './motion/TypeText'
 import type { Slide } from './motion/types'
@@ -153,6 +154,8 @@ export function ModelSheet({
   const [unit, setUnit] = useState<Unit>('cm')
   /** The polaroid enlarged (see below). */
   const [zoom, setZoom] = useState<number | null>(null)
+  /** Phones: the picture opened to fill the screen (tap a page of the book). */
+  const [full, setFull] = useState<number | null>(null)
   const slides = book?.slides ?? []
   const N = slides.length
   const showBook = !!book && view === 'book' && N > 0
@@ -877,8 +880,9 @@ export function ModelSheet({
               )
             })}
           {/* Either half of the spread: back / on. */}
-          <button type="button" tabIndex={-1} aria-hidden data-cursor="grab" className="absolute inset-y-0 left-0 w-1/2" onClick={() => !swipe.current.moved && step(-1)} />
-          <button type="button" tabIndex={-1} aria-hidden data-cursor="grab" className="absolute inset-y-0 right-0 w-1/2" onClick={() => !swipe.current.moved && step(1)} />
+          {/* Phones: either page opens that picture on the whole screen (a swipe still turns the spread). */}
+          <button type="button" tabIndex={-1} aria-hidden data-cursor="grab" className="absolute inset-y-0 left-0 w-1/2" onClick={() => !swipe.current.moved && (per === 1 ? setFull(visible[0]) : step(-1))} />
+          <button type="button" tabIndex={-1} aria-hidden data-cursor="grab" className="absolute inset-y-0 right-0 w-1/2" onClick={() => !swipe.current.moved && (per === 1 ? setFull(visible[visible.length - 1]) : step(1))} />
           <p className="sr-only" aria-live="polite">
             {visible.map((i) => `${pad2(i + 1)} ${slides[i].caption || slides[i].alt}`).join(', ')} of {pad2(N)}
           </p>
@@ -934,6 +938,17 @@ export function ModelSheet({
       )}
 
       {/* The polaroid enlarged, in the middle of the screen; a click anywhere lays it back. */}
+      {full !== null && showBook && full < N && (
+        <Lightbox
+          slides={slides}
+          start={full}
+          onClose={(i) => {
+            setFull(null)
+            // Back in the book on the spread of the picture it ended on.
+            setCur(Math.floor(cur / S) * S + spreadOf(i))
+          }}
+        />
+      )}
       {zoomed !== null && (
         <button type="button" onClick={unzoom} className="fixed inset-0 z-30 grid cursor-zoom-out place-items-center" aria-label="Back to the polaroids">
           <div ref={zoomEl} className="origin-top-left" style={{ width: `min(88vw, calc(78dvh * ${POLAROID_ASPECT.toFixed(4)}))` }}>
