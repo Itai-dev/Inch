@@ -35,7 +35,7 @@ const SLIDE_MS = 700
 const EASE = 'cubic-bezier(0.45, 0, 0.25, 1)' // the hero's soft ease in-out
 const FOLD = 2 // the gutter between the two pages of a spread
 const GAP = 16 // between spreads
-const CAPTION_H = 36 // a phone's credit under the pages: room for two lines
+const CAPTION_H = 50 // a phone's credit under the pages: room for three lines (two pictures side by side, each with its own credit)
 const CREDIT_GAP = 12 // between a page and its credit
 const ROW_H = 46 // the books and actions under a two-page spread, with the gap above them
 const SIDE_W = 215 // on wide screens, the room kept each side of the spread for the sizes and the actions
@@ -470,11 +470,14 @@ export function ModelSheet({
       return (r + 1) * base + Math.min(r + 1, extra)
     }),
   )
+  // (Phones: the two at the ends of the unit switch's row.)
+  const endArrows = [modelArrow(beside?.prev, false, 'size-[15px]') || <span key="p" />, modelArrow(beside?.next, true, 'size-[15px]') || <span key="n" />]
+
   /**
    * `rows`: in rows, each spread across the width (the unit switch closing the last).
    * `columns`: in that many columns, each in line, the unit switch after the last (`switchAtEnd`: at the right end of its row).
    */
-  const renderStats = (className: string, rows = false, columns = 0, switchAtEnd = true) =>
+  const renderStats = (className: string, rows = false, columns = 0, switchAtEnd = true, ends = false) =>
     stats.length ? (
       <div data-fit-stats={columns ? '' : undefined} className={className} style={columns ? { gridTemplateColumns: `repeat(${columns}, auto)` } : undefined}>
         <dl className="contents">
@@ -492,9 +495,20 @@ export function ModelSheet({
             </div>,
           ])}
         </dl>
-        <div className={`intro-write ${columns ? (switchAtEnd ? 'col-end-[-1] justify-self-end' : 'col-span-full justify-self-center') : ''}`} style={write('CM IN')}>
-          <UnitToggle unit={unit} onChange={setUnit} />
-        </div>
+        {ends ? (
+          // Phones: the model before and the one after at the two ends of the unit switch's row (her name keeps the middle of the top).
+          <div className="col-span-full mt-1 flex items-center justify-between justify-self-stretch">
+            {endArrows[0]}
+            <div className="intro-write" style={write('CM IN')}>
+              <UnitToggle unit={unit} onChange={setUnit} />
+            </div>
+            {endArrows[1]}
+          </div>
+        ) : (
+          <div className={`intro-write ${columns ? (switchAtEnd ? 'col-end-[-1] justify-self-end' : 'col-span-full justify-self-center') : ''}`} style={write('CM IN')}>
+            <UnitToggle unit={unit} onChange={setUnit} />
+          </div>
+        )}
       </div>
     ) : null
 
@@ -732,10 +746,11 @@ export function ModelSheet({
                 <span aria-hidden className="intro-write inline-block" style={write(name)}>{name}</span>
               </h1>
             </div>
-            {/* < > beside the close, as on a computer: smaller on a phone. */}
+            {/* < > beside the close on a foldable opened, as on a computer. A phone has them at the ends of the unit
+                switch's row, under the sizes (beside the close only when there are too few sizes for that row). */}
             <div className={`flex items-center justify-self-end ${tall ? 'gap-5' : 'gap-3.5'}`}>
-              {modelArrow(beside?.prev, false, tall ? 'size-[19px]' : 'size-[15px]')}
-              {modelArrow(beside?.next, true, tall ? 'size-[19px] mr-3' : 'size-[15px] mr-1.5')}
+              {(tall || stats.length <= 7) && modelArrow(beside?.prev, false, tall ? 'size-[19px]' : 'size-[15px]')}
+              {(tall || stats.length <= 7) && modelArrow(beside?.next, true, tall ? 'size-[19px] mr-3' : 'size-[15px] mr-1.5')}
               <button type="button" onClick={closeOrBack} aria-label={backBook ? `Back to ${backBook.title}` : 'Close'} className="-m-2 p-2 hover:opacity-60">
                 <svg viewBox="0 0 24 24" className="size-6 md:size-[26px]" aria-hidden>
                   <path d="M3 3l18 18M21 3L3 21" stroke="currentColor" strokeWidth="3" />
@@ -748,7 +763,7 @@ export function ModelSheet({
               ? stats.length > 7
                 ? // Phones, more than four and four (the T-shirt and pants sizes too): three columns in line, the unit switch after the last size.
                   // Each size in the middle of its column, the switch in the middle below.
-                  renderStats('grid items-center justify-between justify-items-center gap-x-2 gap-y-1.5 whitespace-nowrap text-[clamp(11px,3.5vw,14px)]', false, 3, false)
+                  renderStats('grid items-center justify-between justify-items-center gap-x-2 gap-y-1.5 whitespace-nowrap text-[clamp(11px,3.5vw,14px)]', false, 3, false, true)
                 : // Phones: four and four, each row from edge to edge.
                   renderStats('flex flex-wrap items-center justify-between gap-y-1.5 text-detail text-[clamp(11px,3.5vw,14px)]!', true)
               : renderStats('flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-detail md:gap-x-[clamp(14px,1.5vw,24px)]'))}
@@ -793,7 +808,8 @@ export function ModelSheet({
                 {idx.map((i, j) => {
                   const s = slides[i]
                   // Both pages credited alike (one shoot): the credit once, under the whole spread.
-                  const shared = idx.length > 1 && idx.every((k) => slides[k].caption === s.caption)
+                  // (The same credit typed in another case is the same credit.)
+                  const shared = idx.length > 1 && idx.every((k) => slides[k].caption?.trim().toLowerCase() === s.caption?.trim().toLowerCase())
                   return (
                     <figure key={i} className="m-0 shrink-0" style={{ width: w }}>
                       {polaroids ? (
@@ -816,7 +832,7 @@ export function ModelSheet({
                         </div>
                       )}
                       {o === 0 && (per === 1 || tall) && s.caption && !polaroids && !(shared && j > 0) && (
-                        <figcaption className="line-clamp-2 pt-1.5 text-[10px] uppercase leading-[1.35] tracking-[0.14em] text-muted" style={shared ? { width: frameW } : undefined}>
+                        <figcaption className={`${shared || idx.length === 1 ? 'line-clamp-2' : 'line-clamp-3'} pt-1.5 text-[10px] uppercase leading-[1.35] tracking-[0.14em] text-muted`} style={shared ? { width: frameW } : undefined}>
                           {s.caption}
                         </figcaption>
                       )}
