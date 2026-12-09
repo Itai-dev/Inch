@@ -35,6 +35,12 @@ const SLIDE_MS = 700
 const EASE = 'cubic-bezier(0.45, 0, 0.25, 1)' // the hero's soft ease in-out
 const FOLD = 2 // the gutter between the two pages of a spread
 const GAP = 16 // between spreads
+// A credit never leaves one word alone on its last line: the last two words (past a slash) wrap together.
+const noWidow = (t: string) => {
+  const m = t.trim().match(/^(.*\s)(\S+\s+(?:\/\s+)?\S+)$/)
+  return m ? <>{m[1]}<span className="whitespace-nowrap">{m[2]}</span></> : t
+}
+
 const CAPTION_H = 50 // a phone's credit under the pages: room for three lines (two pictures side by side, each with its own credit)
 const CREDIT_GAP = 12 // between a page and its credit
 const ROW_H = 46 // the books and actions under a two-page spread, with the gap above them
@@ -833,7 +839,7 @@ export function ModelSheet({
                       )}
                       {o === 0 && (per === 1 || tall) && s.caption && !polaroids && !(shared && j > 0) && (
                         <figcaption className={`${shared || idx.length === 1 ? 'line-clamp-2' : 'line-clamp-3'} pt-1.5 text-[10px] uppercase leading-[1.35] tracking-[0.14em] text-muted`} style={shared ? { width: frameW } : undefined}>
-                          {s.caption}
+                          {noWidow(s.caption)}
                         </figcaption>
                       )}
                     </figure>
@@ -858,7 +864,7 @@ export function ModelSheet({
                   className="credit-in pointer-events-none absolute truncate text-[10px] uppercase leading-none tracking-[0.14em] text-muted [writing-mode:vertical-rl]"
                   style={{ top, height: pageH, left: x, transform: onLeft ? 'translateX(-100%) rotate(180deg)' : undefined }}
                 >
-                  {caption}
+                  {noWidow(caption)}
                 </p>
               )
             })}
