@@ -795,8 +795,11 @@ export function ApplyFunnel({ site, scoutingEmail, thanks }: { site: Site; image
                     >
                       {/* The empty spot stays as it is under a photo: the photo is pressed onto it, cut to its frame. */}
                       <span className="relative block aspect-[3/4] border-2 border-dashed border-fg/70 [clip-path:inset(0)] group-hover:border-fg">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={`/apply/${division}-${s.pose}.webp`} alt="" className="absolute inset-0 size-full object-cover opacity-55" />
+                        {/* The sample sits faded (more so on the women's board), and only until her own photo is there. */}
+                        {!p && (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={`/apply/${division}-${s.pose}.webp`} alt="" className={`absolute inset-0 size-full object-cover ${division === 'women' ? 'opacity-35' : 'opacity-55'}`} />
+                        )}
                         {!p && <span className="absolute bottom-2 left-2 bg-bg px-1.5 py-0.5 text-[12px] font-bold uppercase" style={narrow}>+ Add</span>}
                         {p && (
                           <>
