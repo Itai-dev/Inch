@@ -575,7 +575,7 @@ export function ApplyFunnel({ site, scoutingEmail, thanks }: { site: Site; image
   const thanksLabel = thanks?.label?.trim() || 'Application received'
   const who = d.firstName.trim()
   const thanksTitle = (thanks?.title?.trim() || 'Thank you, {name}.').replace(who ? /\{name\}/g : /\s*,?\s*\{name\}/g, who)
-  const thanksText = thanks?.text?.trim() || `We appreciate your interest in ${brand}. If we see a potential fit for representation, we’ll contact you by email or phone within 48 hours.\n\nIf you haven’t heard from us after 48 hours, it’s likely we didn’t find a fit at this time.`
+  const thanksText = thanks?.text?.trim() || `We appreciate your interest in ${brand.replace(/\.$/, '')}. If we see a potential fit for representation, we’ll contact you by email or phone within 48 hours.\n\nIf you haven’t heard from us after 48 hours, it’s likely we didn’t find a fit at this time.`
   if (step === 'done')
     body = (
       <div className="mx-auto flex w-full max-w-[640px] flex-col items-start justify-center gap-6 px-gutter py-16 md:min-h-[calc(100dvh-120px)]">
