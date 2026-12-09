@@ -77,8 +77,12 @@ const pad2 = (n: number) => (n < 10 ? `0${n}` : `${n}`)
 const mod = (a: number, n: number) => ((a % n) + n) % n
 /** The page's address doesn't change under it while it's open (books use replaceState after the start). */
 const noSubscribe = () => () => {}
-/** Wide screens: the name alone on top, the sizes down the left, books and actions down the right. */
-const WIDE = '(min-width: 1024px)'
+/**
+ * Wide screens: the name alone on top, the sizes down the left, books and actions down the right.
+ * A phone turned on its side too: with the sizes on top and the books under the pictures there is
+ * hardly any height left for them.
+ */
+const WIDE = '(min-width: 1024px), (min-width: 640px) and (max-height: 600px) and (orientation: landscape)'
 const onWide = (cb: () => void) => {
   const m = matchMedia(WIDE)
   m.addEventListener('change', cb)
@@ -970,10 +974,11 @@ export function ModelSheet({
           middle of the pictures (else of the screen), in line with the name's margins. */}
       {wide && (
         <>
+          {/* (A phone on its side: smaller and closer, so they fit beside the pictures.) */}
           <div ref={leftCol} className="absolute left-[var(--gutter)] z-20" style={{ top: '50%' }}>
-            {renderStats('text-detail flex flex-col items-start gap-2')}
+            {renderStats('text-detail flex flex-col items-start gap-2 [@media(max-height:600px)]:gap-0.5 [@media(max-height:600px)]:text-[12px]!')}
           </div>
-          <div ref={rightCol} className={`absolute right-[var(--gutter)] z-20 flex flex-col items-end gap-6 ${rowCls}`} style={{ ...narrow, top: '50%' }}>
+          <div ref={rightCol} className={`absolute right-[var(--gutter)] z-20 flex flex-col items-end gap-6 [@media(max-height:600px)]:gap-3 ${rowCls} [@media(max-height:600px)]:text-[12px]!`} style={{ ...narrow, top: '50%' }}>
             {bookTabs(true)}
             {bookActions(true)}
           </div>
