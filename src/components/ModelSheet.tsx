@@ -193,7 +193,7 @@ export function ModelSheet({
   }, [showBook])
   const folded = useSyncExternalStore(onFold, foldedHeight, () => 0)
   const tall = useSyncExternalStore(onTall, () => matchMedia(TALL).matches, () => false) || !!folded
-  const per = stage.w < 640 && !tall ? 1 : 2
+  const per = stage.w < 600 && !tall ? 1 : 2
   const polaroids = book?.segment === 'polaroids'
   // Pages side by side: two portraits (three polaroids); phones one picture at a time, as large as it goes.
   const cols = per === 1 ? 1 : polaroids ? 3 : 2
@@ -219,7 +219,10 @@ export function ModelSheet({
   // Wide screens keep the pictures a little short of the full height, so the name has the room.
   let pageH = Math.max(0, stage.h - capH - rowH - (folded ? 24 : 0)) * (wide && !short ? 0.95 : 1)
   let pageW = pageH * 0.75
-  if (pageW * cols + FOLD * (cols - 1) > stage.w - peek * 2) {
+  // A phone (a foldable closed too): the picture always from gutter to gutter, as on an iPhone; where the
+  // screen is too short for that, the page scrolls a little to the books under it.
+  const phoneFull = per === 1 && !folded && showBook
+  if (phoneFull || pageW * cols + FOLD * (cols - 1) > stage.w - peek * 2) {
     pageW = Math.max(0, (stage.w - peek * 2 - FOLD * (cols - 1)) / cols)
     pageH = pageW / 0.75
   }
@@ -741,7 +744,7 @@ export function ModelSheet({
       role="dialog"
       aria-modal="true"
       aria-label={name}
-      className="model-sheet fixed inset-0 z-50 flex flex-col overflow-hidden bg-bg text-fg"
+      className={`model-sheet fixed inset-0 z-50 flex flex-col bg-bg text-fg ${phoneFull ? 'overflow-y-auto overflow-x-hidden' : 'overflow-hidden'}`}
     >
       {wide ? (
         // Top rail, wide: the logo on the left, the name in the middle, close on the right; the same
@@ -810,7 +813,7 @@ export function ModelSheet({
           onPointerDown={onDown}
           onPointerUp={onUp}
           onPointerCancel={() => (swipe.current.on = false)}
-          style={{ touchAction: 'pan-y' }}
+          style={{ touchAction: 'pan-y', minHeight: phoneFull ? Math.floor(pageH + capH) : undefined }}
         >
           {/* The frame clips its own track: the neighbouring spreads only show while sliding in or out. */}
           <div ref={frameRef} className="intro-crop absolute overflow-hidden" style={{ top, left, width: frameW, height: pageH + capH, ...at(INTRO_AT) }}>
