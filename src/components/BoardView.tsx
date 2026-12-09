@@ -37,7 +37,7 @@ export function BoardView({ grid, list }: { grid: React.ReactNode; list: React.R
   )
   return (
     <>
-      <div className="label mb-8 flex items-center justify-end gap-6">
+      <div className="label mb-8 flex items-center justify-center gap-6 min-[600px]:justify-end">
         <div role="group" aria-label="View" className="flex gap-5">
           {option('grid', 'Thumbnails')}
           {option('list', 'List')}

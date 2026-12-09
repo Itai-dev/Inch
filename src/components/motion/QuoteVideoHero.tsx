@@ -139,7 +139,9 @@ function placeMenu(el: HTMLElement | null, big: number, e: number) {
   // logo arrives at its smallest, rises into its own place beside it.
   const rise = smooth(Math.min(1, Math.max(0, (e - MENU_RISE_FROM) / (1 - MENU_RISE_FROM))))
   const drop = Math.max(0, lettersBottom + gap - navTop) * (1 - rise)
-  nav.style.transform = drop > 0.5 ? `translateY(${drop.toFixed(1)}px)` : ''
+  // Under the logo it stands at the logo's left edge, and crosses to its own side as it rises.
+  const left = (parseFloat(getComputedStyle(header).paddingLeft) - nav.offsetLeft) * (1 - rise)
+  nav.style.transform = drop > 0.5 ? `translate(${left.toFixed(1)}px, ${drop.toFixed(1)}px)` : ''
 }
 function placeLogo(el: HTMLElement | null) {
   if (!el) {

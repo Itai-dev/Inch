@@ -732,10 +732,10 @@ export function ModelSheet({
                 <span aria-hidden className="intro-write inline-block" style={write(name)}>{name}</span>
               </h1>
             </div>
-            {/* A foldable opened, a tablet: < > beside the close, as on a computer (a phone names them over the books). */}
-            <div className="flex items-center justify-self-end gap-5">
-              {tall && modelArrow(beside?.prev, false, 'size-[19px]')}
-              {tall && modelArrow(beside?.next, true, 'size-[19px] mr-3')}
+            {/* < > beside the close, as on a computer: smaller on a phone. */}
+            <div className={`flex items-center justify-self-end ${tall ? 'gap-5' : 'gap-3.5'}`}>
+              {modelArrow(beside?.prev, false, tall ? 'size-[19px]' : 'size-[15px]')}
+              {modelArrow(beside?.next, true, tall ? 'size-[19px] mr-3' : 'size-[15px] mr-1.5')}
               <button type="button" onClick={closeOrBack} aria-label={backBook ? `Back to ${backBook.title}` : 'Close'} className="-m-2 p-2 hover:opacity-60">
                 <svg viewBox="0 0 24 24" className="size-6 md:size-[26px]" aria-hidden>
                   <path d="M3 3l18 18M21 3L3 21" stroke="currentColor" strokeWidth="3" />
@@ -960,30 +960,6 @@ export function ModelSheet({
             ? // More than four and four (the shirt and pants sizes too): two rows still, in columns.
               renderStats('mb-4 grid items-center justify-between gap-x-3 gap-y-1.5 whitespace-nowrap px-gutter text-[clamp(13px,2.2vw,16px)]', false, Math.ceil((stats.length + 1) / 2))
             : renderStats('mb-4 flex flex-wrap items-center justify-between gap-y-1.5 px-gutter text-detail', true))}
-        {/* Phones: the model before and after her by name, either side, over the books. */}
-        {!wide && !tall && (beside?.prev || beside?.next) && (
-          <div className="intro-fade -mb-3 flex items-center justify-between gap-4 px-gutter text-[12px] font-bold uppercase leading-none" style={{ ...narrow, ...at(INTRO_AT + 200) }}>
-            {[beside?.prev, beside?.next].map((to, k) =>
-              to ? (
-                <Link key={k} href={to.href} replace aria-label={`${k ? 'Next' : 'Previous'} model: ${to.name}`} className={`-my-2 flex min-w-0 items-center gap-2 py-2 text-muted hover:text-fg ${k ? 'ml-auto' : ''}`}>
-                  {!k && (
-                    <svg viewBox="0 0 24 24" aria-hidden className="size-[10px] shrink-0 scale-x-[-1]">
-                      <path d="M8 3l9 9-9 9" fill="none" stroke="currentColor" strokeWidth="3" />
-                    </svg>
-                  )}
-                  <span className="truncate">{to.name}</span>
-                  {!!k && (
-                    <svg viewBox="0 0 24 24" aria-hidden className="size-[10px] shrink-0">
-                      <path d="M8 3l9 9-9 9" fill="none" stroke="currentColor" strokeWidth="3" />
-                    </svg>
-                  )}
-                </Link>
-              ) : (
-                <span key={k} />
-              ),
-            )}
-          </div>
-        )}
         {!underSpread && !wide && (per === 1 ? phoneBar : actionsRow('px-gutter'))}
         {rulerBlock}
       </div>

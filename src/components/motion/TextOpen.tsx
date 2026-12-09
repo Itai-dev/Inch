@@ -38,7 +38,8 @@ const LINE_HEIGHT = 1.28
 const KEEP_LINES = 0.8
 /** Set a little tight, letters and words both. */
 const TRACKING = '-0.025em'
-const WORD_SPACING = '-0.04em'
+// (Phones: the words a touch further apart, where the tight tracking ran them together.)
+const WORD_SPACING = 'var(--quote-word, -0.04em)'
 /** The marks' distance from the text, in em: about the space between two of its letters. */
 const LETTER_GAP = 0.03
 
@@ -254,7 +255,7 @@ export function TextOpen({ text, holdVh = 0, pics = [] }: { text: string; holdVh
           <div ref={rightRef} aria-hidden className="pointer-events-none absolute left-0 top-0 origin-top-left transition-opacity duration-100">
             <QuoteStroke side="right" height={markH} />
           </div>
-          <p ref={textRef} className={`m-0 font-bold ${set ? 'md:whitespace-pre-line' : lines ? '' : '[text-wrap:balance]'}`} style={{ fontSize: font, lineHeight: LINE_HEIGHT, letterSpacing: TRACKING, wordSpacing: WORD_SPACING }} aria-label={text.replace(/\s+/g, ' ')}>
+          <p ref={textRef} className={`m-0 font-bold max-[599px]:[--quote-word:0.06em] ${set ? 'md:whitespace-pre-line' : lines ? '' : '[text-wrap:balance]'}`} style={{ fontSize: font, lineHeight: LINE_HEIGHT, letterSpacing: TRACKING, wordSpacing: WORD_SPACING }} aria-label={text.replace(/\s+/g, ' ')}>
             {text.split('').map((c, i) => {
               const k = slots.indexOf(i)
               return (
