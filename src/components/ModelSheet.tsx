@@ -811,11 +811,9 @@ export function ModelSheet({
                   transition: anim,
                 }}
               >
-                {idx.map((i, j) => {
+                {idx.map((i) => {
                   const s = slides[i]
-                  // Both pages credited alike (one shoot): the credit once, under the whole spread.
-                  // (The same credit typed in another case is the same credit.)
-                  const shared = idx.length > 1 && idx.every((k) => slides[k].caption?.trim().toLowerCase() === s.caption?.trim().toLowerCase())
+                  // Every picture carries its own credit, also when both pages are of one shoot.
                   return (
                     <figure key={i} className="m-0 shrink-0" style={{ width: w }}>
                       {polaroids ? (
@@ -837,8 +835,8 @@ export function ModelSheet({
                           <img src={s.src} alt={o === 0 ? s.alt : ''} draggable={false} className={`block size-full ${s.landscape && !wide ? 'object-contain' : 'object-cover'}`} />
                         </div>
                       )}
-                      {o === 0 && (per === 1 || tall) && s.caption && !polaroids && !(shared && j > 0) && (
-                        <figcaption className={`${shared || idx.length === 1 ? 'line-clamp-2' : 'line-clamp-3'} pt-1.5 text-[10px] uppercase leading-[1.35] tracking-[0.14em] text-muted`} style={shared ? { width: frameW } : undefined}>
+                      {o === 0 && (per === 1 || tall) && s.caption && !polaroids && (
+                        <figcaption className={`${idx.length === 1 ? 'line-clamp-2' : 'line-clamp-3'} pt-1.5 text-[10px] uppercase leading-[1.35] tracking-[0.14em] text-muted`}>
                           {noWidow(s.caption)}
                         </figcaption>
                       )}
