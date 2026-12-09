@@ -31,7 +31,16 @@ export function ModelsMenu({ boards, className = '' }: { boards: { text: string;
     addEventListener('pointerdown', away)
     addEventListener('keydown', key)
     addEventListener('resize', close)
+    // Scrolling on while it is open: it follows the header (plain white over the home page's video,
+    // inverted from the first scroll on), so it reads on the video and on the white page alike.
+    const follow = () => {
+      const header = btn.current?.closest('header')
+      const el = panel.current
+      if (header && el) el.style.mixBlendMode = getComputedStyle(header).mixBlendMode
+    }
+    addEventListener('scroll', follow, { passive: true })
     return () => {
+      removeEventListener('scroll', follow)
       removeEventListener('pointerdown', away)
       removeEventListener('keydown', key)
       removeEventListener('resize', close)
