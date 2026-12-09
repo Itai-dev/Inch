@@ -6,8 +6,8 @@ import { enquiryMailto } from '@/lib/enquiry'
 import { singletonId, sitePath, SITES, type Site } from '@/lib/sites'
 import { sanityFetch } from '@/sanity/lib/client'
 import { urlFor } from '@/sanity/lib/image'
-import { SITE_SETTINGS_QUERY, TALENTS_BY_DIVISION_QUERY } from '@/sanity/lib/queries'
-import type { SanityImage, SiteSettings, TalentCard } from '@/sanity/lib/types'
+import { SITE_SETTINGS_QUERY } from '@/sanity/lib/queries'
+import type { SiteSettings } from '@/sanity/lib/types'
 
 export async function generateMetadata({ params }: PageProps<'/[site]/contact'>): Promise<Metadata> {
   const site = (await params).site as Site
@@ -52,25 +52,17 @@ function Details({ rows, at, align = 'left' }: { rows: Row[]; at: number; align?
  */
 export default async function ContactPage({ params }: PageProps<'/[site]/contact'>) {
   const site = (await params).site as Site
-  const { division, brand } = SITES[site]
-  const [s, talents] = await Promise.all([
-    sanityFetch<SiteSettings | null>(SITE_SETTINGS_QUERY, { id: singletonId('siteSettings', site) }, null, ['siteSettings']),
-    sanityFetch<TalentCard[]>(TALENTS_BY_DIVISION_QUERY, { division }, [], ['talent']),
-  ])
+  const { brand } = SITES[site]
+  const s = await sanityFetch<SiteSettings | null>(SITE_SETTINGS_QUERY, { id: singletonId('siteSettings', site) }, null, ['siteSettings'])
   const email = s?.email || DEMO.email
   const phone = s?.phone || DEMO.phone
   const address = s?.address || DEMO.address
   const instagram = s?.instagram || DEMO.instagram
   const hours = s?.hours || HOURS
 
-  // The prints: the models' pictures (cover and book, a model at a time); none at all until there are some.
-  const real = talents
-  const own = real.map((t) => [t.cover, ...(t.pics ?? [])].filter((i): i is SanityImage => !!i?.asset).filter((i, k, all) => all.findIndex((j) => j.asset!._ref === i.asset!._ref) === k))
-  // The Contact page's own photos (Studio › Contact page › Photos), in their order; else the board's.
-  const chosen = (s?.prints ?? []).filter((i) => i?.asset).map((img) => ({ img, name: img.alt || brand }))
-  const fromBoard = Array.from({ length: Math.max(0, ...own.map((l) => l.length)) }, (_, i) => own.flatMap((l, m) => (l[i] ? [{ img: l[i], name: real[m].name }] : []))).flat()
-  // The prints: each picture once, whole and in its own shape and colours (up to eight).
-  const interleaved = chosen.length ? chosen : fromBoard
+  // The prints: the Contact page's own photos only (Studio › Contact page › Photos), in their order,
+  // each once, whole and in its own shape and colours. None uploaded: no pile at all.
+  const interleaved = (s?.prints ?? []).filter((i) => i?.asset).map((img) => ({ img, name: img.alt || brand }))
   const prints: Print[] = interleaved.map(({ img, name }) => {
     // (Sanity asset refs carry the size: image-<hash>-1500x1000-jpg; a crop set in the Studio counts.)
     const m = img.asset!._ref.match(/-(\d+)x(\d+)-/)

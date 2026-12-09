@@ -27,7 +27,7 @@ export const contactPage = defineType({
     defineField({
       name: 'prints',
       title: 'Photos',
-      description: 'The pile of prints in the middle of the Contact page, in this order (8 or more look best). Empty = pictures from the board.',
+      description: 'The pile of prints in the middle of the Contact page, in this order (up to 8). Empty = no pictures on the page.',
       type: 'array',
       options: { layout: 'grid' },
       components: { input: DriveArrayInput },
