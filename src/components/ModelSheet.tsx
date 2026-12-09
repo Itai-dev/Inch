@@ -183,8 +183,8 @@ export function ModelSheet({
   const tall = useSyncExternalStore(onTall, () => matchMedia(TALL).matches, () => false) || !!folded
   const per = stage.w < 640 && !tall ? 1 : 2
   const polaroids = book?.segment === 'polaroids'
-  // Pages side by side: two portraits (three polaroids); phones two of either.
-  const cols = per === 2 && polaroids ? 3 : 2
+  // Pages side by side: two portraits (three polaroids); phones one picture at a time, as large as it goes.
+  const cols = per === 1 ? 1 : polaroids ? 3 : 2
   // Spreads: portrait pages side by side, or one horizontal image filling the same frame.
   // A portrait with too few portrait partners (before a horizontal one, or at the end) sits with fewer.
   const spreads: number[][] = []
@@ -202,7 +202,7 @@ export function ModelSheet({
   const wide = useSyncExternalStore(onWide, () => matchMedia(WIDE).matches, () => false)
   const underSpread = showBook && per === 2 && !wide && !tall
   const rowH = underSpread ? ROW_H : 0
-  const peek = per === 2 ? (wide ? SIDE_W : 44) : 12 // minimum room each side of the frame
+  const peek = per === 2 ? (wide ? SIDE_W : 44) : 20 // minimum room each side of the frame (phones: the gutter)
   // Wide screens keep the pictures a little short of the full height, so the name has the room.
   let pageH = Math.max(0, stage.h - capH - rowH - (folded ? 24 : 0)) * (wide ? 0.95 : 1)
   let pageW = pageH * 0.75
