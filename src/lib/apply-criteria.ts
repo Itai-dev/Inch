@@ -4,13 +4,15 @@ import type { Division } from '@/sanity/lib/types'
  * Smart Apply pre-screening rules.
  * PLACEHOLDER VALUES — to be agreed with INCH” before launch.
  */
-export const APPLY_CRITERIA: Record<Division, { minAge: number; maxAge: number; minHeight: number; maxHeight: number }> = {
-  women: { minAge: 14, maxAge: 35, minHeight: 172, maxHeight: 190 },
+export const APPLY_CRITERIA: Record<Division, { minAge: number; maxAge: number; minHeight: number; maxHeight: number; acceptFrom?: number }> = {
+  // INCH”: the board looks for 172 cm and taller (what an applicant is told), but an application
+  // is let through from 170 (it reaches the agency marked as outside the criteria).
+  women: { minAge: 14, maxAge: 35, minHeight: 172, maxHeight: 190, acceptFrom: 170 },
   men: { minAge: 15, maxAge: 40, minHeight: 182, maxHeight: 198 },
 }
 
-/** Below the board's minimum height an application isn't taken at all (the funnel says so, the API refuses it). */
-export const tooShort = (division: Division, height: number) => height < APPLY_CRITERIA[division].minHeight
+/** Below this height an application isn't taken at all (the funnel says so, the API refuses it). */
+export const tooShort = (division: Division, height: number) => height < (APPLY_CRITERIA[division].acceptFrom ?? APPLY_CRITERIA[division].minHeight)
 
 /** What a too-short applicant is told. */
 export const tooShortMessage = (division: Division) =>

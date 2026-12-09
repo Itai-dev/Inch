@@ -109,14 +109,13 @@ const YOU_FIELDS: Record<string, string> = {
 /** All four photos together must stay well under the ~4.5 MB a request to the site can carry. */
 const PHOTOS_BUDGET = 3.6 * 1024 * 1024
 
-/** Sizes: T-shirt as letters; pants and shoes in EU sizes on tapes, each resting on a typical size before it's touched. */
+/** Sizes: T-shirt as letters; pants and shoes in EU sizes. */
 const TSHIRT = ['XXS', 'XS', 'S', 'M', 'L', 'XL', 'XXL']
 /** Each size's choices, as the pickers list them (pants and shoes in EU sizes). */
 const range = (from: number, to: number, step: number) => Array.from({ length: Math.round((to - from) / step) + 1 }, (_, i) => String(from + i * step))
 const SIZE_OPTIONS: Record<'tshirt' | 'pants' | 'shoes', string[]> = { tshirt: TSHIRT, pants: range(30, 60, 2), shoes: range(34, 48, 0.5) }
 const SIZE_KEYS: Size[] = ['tshirt', 'pants', 'shoes']
 type Size = 'tshirt' | 'pants' | 'shoes'
-const START = { tshirt: { women: 'S', men: 'M' }, pants: { women: 36, men: 48 }, shoes: { women: 39, men: 43 } }
 const SIZE_NAME: Record<Size, string> = { tshirt: 'T-shirt', pants: 'Pants', shoes: 'Shoes' }
 
 /** A small (i) that opens a note under it; a tap anywhere else closes it. */
@@ -748,8 +747,9 @@ export function ApplyFunnel({ site, scoutingEmail, thanks }: { site: Site; image
                           onChange={(e) => set(k, e.target.value)}
                           className={`w-full cursor-pointer appearance-none rounded-none border-b-2 bg-transparent pb-1.5 pr-5 text-[clamp(20px,1.7vw,25px)] font-semibold tabular-nums outline-none ${value ? 'border-fg' : 'border-line text-muted/40 focus-visible:border-fg'}`}
                         >
+                          {/* (No size suggested: "Choose", as for the hair and eyes.) */}
                           <option value="" disabled>
-                            {half(START[k][division])}
+                            Choose
                           </option>
                           {SIZE_OPTIONS[k].map((x) => (
                             <option key={x} value={x} className="text-fg">
