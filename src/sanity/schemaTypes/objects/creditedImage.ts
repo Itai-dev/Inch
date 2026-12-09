@@ -2,7 +2,7 @@ import { defineArrayMember, defineField } from 'sanity'
 
 /**
  * Credit fields for any image. Shown below the image as
- * PUBLICATION / photographer NAME / stylist NAME / hair NAME / make-up NAME.
+ * PUBLICATION / NAME (photographer) / stylist NAME / hair NAME / make-up NAME.
  * Kept as plain `image` (not a named type) so existing data stays valid.
  */
 export const creditFields = [
