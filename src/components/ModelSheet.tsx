@@ -215,7 +215,10 @@ export function ModelSheet({
   const short = useSyncExternalStore(onShort, () => matchMedia(SHORT).matches, () => false) && wide
   const underSpread = showBook && per === 2 && !wide && !tall
   const rowH = underSpread ? ROW_H : 0
-  const peek = per === 2 ? (wide ? (short ? SIDE_W_SHORT : SIDE_W) : 44) : 20 // minimum room each side of the frame (phones: the gutter)
+  // Minimum room each side of the frame: the gutter (in line with the logo and the close) where the
+  // credits sit under the pictures (phones, a foldable opened, a tablet upright); else room for them up the edges.
+  const gutter = Math.min(46, Math.max(20, stage.w * 0.024))
+  const peek = per === 2 ? (wide ? (short ? SIDE_W_SHORT : SIDE_W) : tall ? gutter : 44) : gutter
   // Wide screens keep the pictures a little short of the full height, so the name has the room.
   let pageH = Math.max(0, stage.h - capH - rowH - (folded ? 24 : 0)) * (wide && !short ? 0.95 : 1)
   let pageW = pageH * 0.75
