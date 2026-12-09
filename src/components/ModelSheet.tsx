@@ -44,6 +44,12 @@ const noWidow = (t: string) => {
   // Only a short pair is held together: a long one would run past a narrow page (folded phones).
   return m && m[2].length <= 18 ? <>{keepHyphens(m[1])}<span className="whitespace-nowrap">{m[2]}</span></> : keepHyphens(t.trim())
 }
+// A credit in two lines: the publication on top, the photographer (and the rest) under it.
+// With no publication the photographer alone stands on the first line.
+const creditLines = (t: string) => {
+  const [top, ...rest] = t.split(' / ')
+  return rest.length ? <>{noWidow(top)}<br />{noWidow(rest.join(' / '))}</> : noWidow(top)
+}
 
 const CAPTION_H = 50 // a phone's credit under the pages: room for three lines (two pictures side by side, each with its own credit)
 const CREDIT_GAP = 12 // between a page and its credit
@@ -840,8 +846,8 @@ export function ModelSheet({
                         </div>
                       )}
                       {o === 0 && (per === 1 || tall) && s.caption && !polaroids && (
-                        <figcaption className={`${idx.length === 1 ? 'line-clamp-2' : 'line-clamp-3 pr-4'} break-words text-pretty pt-1.5 text-[10px] uppercase leading-[1.35] tracking-[0.14em] text-muted`}>
-                          {noWidow(s.caption)}
+                        <figcaption className={`line-clamp-3 ${idx.length === 1 ? '' : 'pr-3'} break-words text-pretty pt-1.5 text-[10px] uppercase leading-[1.35] tracking-[0.14em] text-muted`}>
+                          {creditLines(s.caption)}
                         </figcaption>
                       )}
                     </figure>
