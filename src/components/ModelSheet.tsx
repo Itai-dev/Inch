@@ -55,6 +55,7 @@ const CAPTION_H = 50 // a phone's credit under the pages: room for three lines (
 const CREDIT_GAP = 12 // between a page and its credit
 const ROW_H = 46 // the books and actions under a two-page spread, with the gap above them
 const SIDE_W = 215 // on wide screens, the room kept each side of the spread for the sizes and the actions
+const SIDE_W_SHORT = 150 // a phone on its side: its smaller sizes and actions take less
 const WHEEL_LOCK_MS = 650
 const OFFSETS = [-2, -1, 0, 1, 2] // spreads rendered around the current one (±2 sit off screen)
 const INTRO_AT = 0 // everything starts opening together, as soon as the sheet appears
@@ -83,6 +84,13 @@ const noSubscribe = () => () => {}
  * hardly any height left for them.
  */
 const WIDE = '(min-width: 1024px), (min-width: 640px) and (max-height: 600px) and (orientation: landscape)'
+/** A phone on its side (with the browser's bars, hardly any height): a slim top rail and no ruler, so the pictures get the height. */
+const SHORT = '(orientation: landscape) and (max-height: 500px)'
+const onShort = (cb: () => void) => {
+  const m = matchMedia(SHORT)
+  m.addEventListener('change', cb)
+  return () => m.removeEventListener('change', cb)
+}
 const onWide = (cb: () => void) => {
   const m = matchMedia(WIDE)
   m.addEventListener('change', cb)
@@ -204,11 +212,12 @@ export function ModelSheet({
   // Two pages: the books and actions sit just under the spread, so leave room for them.
   // Wide screens: the sizes and the books and actions stand either side of the spread; else they run under it.
   const wide = useSyncExternalStore(onWide, () => matchMedia(WIDE).matches, () => false)
+  const short = useSyncExternalStore(onShort, () => matchMedia(SHORT).matches, () => false) && wide
   const underSpread = showBook && per === 2 && !wide && !tall
   const rowH = underSpread ? ROW_H : 0
-  const peek = per === 2 ? (wide ? SIDE_W : 44) : 20 // minimum room each side of the frame (phones: the gutter)
+  const peek = per === 2 ? (wide ? (short ? SIDE_W_SHORT : SIDE_W) : 44) : 20 // minimum room each side of the frame (phones: the gutter)
   // Wide screens keep the pictures a little short of the full height, so the name has the room.
-  let pageH = Math.max(0, stage.h - capH - rowH - (folded ? 24 : 0)) * (wide ? 0.95 : 1)
+  let pageH = Math.max(0, stage.h - capH - rowH - (folded ? 24 : 0)) * (wide && !short ? 0.95 : 1)
   let pageW = pageH * 0.75
   if (pageW * cols + FOLD * (cols - 1) > stage.w - peek * 2) {
     pageW = Math.max(0, (stage.w - peek * 2 - FOLD * (cols - 1)) / cols)
@@ -404,7 +413,7 @@ export function ModelSheet({
   // columns chosen for the largest cells), centred in the stage; phones get three across and scroll.
   const shelf = books.filter((b) => b.view === 'book' && b.slides.length > 0)
   const isPol = (b: Book) => b.segment === 'polaroids'
-  const thumbPad = wide ? SIDE_W + 16 : 20
+  const thumbPad = wide ? (short ? SIDE_W_SHORT : SIDE_W) + 16 : 20
   const thumbW = Math.max(0, stage.w - thumbPad * 2)
   const thumbH = Math.max(0, stage.h - 32)
   let thumbCols = 3
@@ -737,18 +746,18 @@ export function ModelSheet({
       {wide ? (
         // Top rail, wide: the logo on the left, the name in the middle, close on the right; the same
         // gap above the name as between it and the pictures.
-        <header className="grid shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-8 px-gutter py-[clamp(18px,1.9vw,34px)]">
+        <header className={`grid shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-8 px-gutter ${short ? 'py-2.5' : 'py-[clamp(18px,1.9vw,34px)]'}`}>
           <Link href={sitePath(siteForDivision(division))} aria-label="Home" className="justify-self-start">
-            <BrandMark division={division} className="text-[clamp(46px,4.86vw,70px)]" />
+            <BrandMark division={division} className={short ? 'text-[28px]' : 'text-[clamp(46px,4.86vw,70px)]'} />
           </Link>
-          <h1 aria-label={name} className="wordmark whitespace-nowrap uppercase" style={{ fontSize: `clamp(${46 * NAME_PER_LOGO}px, ${4.86 * NAME_PER_LOGO}vw, ${70 * NAME_PER_LOGO}px)` }}>
+          <h1 aria-label={name} className="wordmark whitespace-nowrap uppercase" style={{ fontSize: short ? 28 * NAME_PER_LOGO : `clamp(${46 * NAME_PER_LOGO}px, ${4.86 * NAME_PER_LOGO}vw, ${70 * NAME_PER_LOGO}px)` }}>
             <span aria-hidden className="intro-write inline-block" style={write(name)}>{name}</span>
           </h1>
           <div className="flex items-center justify-end gap-5">
-            {modelArrow(beside?.prev, false, 'size-[22px]')}
-            {modelArrow(beside?.next, true, 'size-[22px] mr-4')}
+            {modelArrow(beside?.prev, false, short ? 'size-[16px]' : 'size-[22px]')}
+            {modelArrow(beside?.next, true, short ? 'size-[16px] mr-2' : 'size-[22px] mr-4')}
             <button type="button" onClick={closeOrBack} aria-label={backBook ? `Back to ${backBook.title}` : 'Close'} className="hover:opacity-60">
-              <svg viewBox="0 0 24 24" className="size-[26px]" aria-hidden>
+              <svg viewBox="0 0 24 24" className={short ? 'size-5' : 'size-[26px]'} aria-hidden>
                 <path d="M3 3l18 18M21 3L3 21" stroke="currentColor" strokeWidth="3" />
               </svg>
             </button>
@@ -985,7 +994,10 @@ export function ModelSheet({
         </>
       )}
 
-      {/* Books | counter | actions, then the ruler across the full width */}
+      {/* Books | counter | actions, then the ruler across the full width (a phone on its side: only a margin) */}
+      {short ? (
+        <div className="h-3 shrink-0" />
+      ) : (
       <div
         className={`flex shrink-0 flex-col justify-end pb-[clamp(14px,1.4vw,20px)] pt-3 ${per === 1 ? 'gap-8' : 'gap-2.5'} ${tall ? 'gap-9! pt-4' : ''}`}
         style={folded ? { height: folded } : undefined}
@@ -998,6 +1010,7 @@ export function ModelSheet({
         {!underSpread && !wide && (per === 1 ? phoneBar : actionsRow('px-gutter'))}
         {rulerBlock}
       </div>
+      )}
     </div>
   )
 }
