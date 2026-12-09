@@ -8,7 +8,8 @@ export const APPLY_CRITERIA: Record<Division, { minAge: number; maxAge: number; 
   // INCH”: the board looks for 172 cm and taller (what an applicant is told), but an application
   // is let through from 170 (it reaches the agency marked as outside the criteria).
   women: { minAge: 14, maxAge: 35, minHeight: 172, maxHeight: 190, acceptFrom: 170 },
-  men: { minAge: 15, maxAge: 40, minHeight: 182, maxHeight: 198 },
+  // DOT.: the same, 182 cm told, 180 let through.
+  men: { minAge: 15, maxAge: 40, minHeight: 182, maxHeight: 198, acceptFrom: 180 },
 }
 
 /** Below this height an application isn't taken at all (the funnel says so, the API refuses it). */

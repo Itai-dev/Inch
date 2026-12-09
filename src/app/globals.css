@@ -30,6 +30,8 @@
 }
 
 [data-theme="dot"] {
+  /* (The browser's own parts drawn for a dark page: the date field's calendar button, the pickers' lists, scrollbars.) */
+  color-scheme: dark;
   --bg: var(--ink);
   --fg: var(--paper);
   --muted: var(--stone-300);
@@ -39,6 +41,7 @@
 }
 /* Back to light inside a DOT. page (the model page's light/dark switch). */
 [data-theme="light"] {
+  color-scheme: light;
   --bg: var(--paper);
   --fg: var(--ink);
   --muted: var(--grey-600);
