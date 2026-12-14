@@ -189,8 +189,8 @@ export function Showcase({ title, text, items }: { title: string; text?: string;
         </div>
         </div>
         {/* Either half of the row: back / on. */}
-        <button type="button" tabIndex={-1} aria-hidden data-cursor="grab" className="absolute inset-y-0 left-0 w-1/2" onClick={() => !swipe.current.moved && step(-1)} />
-        <button type="button" tabIndex={-1} aria-hidden data-cursor="grab" className="absolute inset-y-0 right-0 w-1/2" onClick={() => !swipe.current.moved && step(1)} />
+        <button type="button" tabIndex={-1} aria-hidden data-cursor="grab" className="absolute inset-y-0 left-0 w-1/2 outline-none" onClick={() => !swipe.current.moved && step(-1)} />
+        <button type="button" tabIndex={-1} aria-hidden data-cursor="grab" className="absolute inset-y-0 right-0 w-1/2 outline-none" onClick={() => !swipe.current.moved && step(1)} />
         <p className="sr-only" aria-live="polite">
           {pad2(mod(cur, N) + 1)} of {pad2(N)}: {shown.caption || shown.alt}
         </p>
