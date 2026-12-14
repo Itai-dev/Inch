@@ -463,6 +463,8 @@ export function ModelSheet({
     }
   }
   thumbSize = Math.max(90, Math.floor(thumbSize))
+  // (Held at that smallest size on a short screen, fewer across, so the row still fits between the side columns; it scrolls.)
+  if (per === 2) thumbCols = Math.max(1, Math.min(thumbCols, Math.floor((thumbW + THUMB_GAP) / (thumbSize + THUMB_GAP))))
   /** A picture of the overview opens its book there. */
   const [jump, setJump] = useState<number | null>(null)
   if (jump !== null && showBook) {
