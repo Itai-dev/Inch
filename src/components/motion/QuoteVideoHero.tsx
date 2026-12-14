@@ -521,7 +521,8 @@ export function QuoteVideoHero({ videos, opening: openWith = 'split', division =
       // Skipping the intro still hands over to the header logo once the video has scrolled away.
       data-hero={skip ? (stage === 'past' ? 'past' : 'over') : stage}
       data-intro-done={seen ? '1' : undefined}
-      className="relative h-dvh overflow-hidden bg-bg"
+      // Phones: above the statement below, which starts tucked under it (the ” comes up from under the video).
+      className="relative h-dvh overflow-hidden bg-bg max-md:z-[1]"
       aria-roledescription="carousel"
       aria-label="INCH”"
       tabIndex={0}

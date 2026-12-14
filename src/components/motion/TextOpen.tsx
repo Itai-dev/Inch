@@ -253,8 +253,9 @@ export function TextOpen({ text: typed, holdVh = 0, pics = [] }: { text: string;
   })
 
   return (
-    // Without a hold, phones get a shorter zone (210vh), so the statement doesn't take a long thumb to get past.
-    <div ref={zoneRef} style={{ height: reduced ? 'auto' : holdVh ? `${ZONE_VH + holdVh}vh` : undefined }} className={`relative ${reduced || holdVh ? '' : 'h-[210vh] md:h-[270vh]'}`}>
+    // Without a hold, phones get a shorter zone (210vh), so the statement doesn't take a long thumb to get past,
+    // and it starts tucked under the video, so the ” follows close behind it instead of half a screen of white.
+    <div ref={zoneRef} style={{ height: reduced ? 'auto' : holdVh ? `${ZONE_VH + holdVh}vh` : undefined }} className={`relative ${reduced || holdVh ? '' : 'h-[210vh] md:h-[270vh] max-md:-mt-[38dvh]'}`}>
       <div className={`${reduced ? 'py-32' : 'sticky top-0 h-dvh'} flex items-center justify-center overflow-hidden px-gutter`}>
         {/* Placed from the layout effect below (its lift, then its exit). */}
         <div ref={wrapRef} className={`relative max-w-[90vw] md:max-w-[min(94vw,120dvh)] ${set ? 'w-max md:max-w-none' : 'w-[90vw] md:w-[min(94vw,120dvh)]'}`}>
