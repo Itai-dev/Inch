@@ -105,12 +105,51 @@ export async function pickFromDrive({ multiple, folderId }: { multiple: boolean;
   })
 }
 
-/** Downloads a picked file as a File the Studio can upload. */
+const DRIVE = 'https://www.googleapis.com/drive/v3/files/'
+// The same API on the host Google's own browser library uses. With the token in the address the
+// browser sends a plain request (no preflight), which gets through where the first try was blocked.
+const DRIVE_CONTENT = 'https://content.googleapis.com/drive/v3/files/'
+
+/** Why a file couldn't be downloaded, in words someone in the Studio can act on. */
+async function whyNot(file: DriveFile, accessToken: string): Promise<string> {
+  try {
+    const res = await fetch(`${DRIVE}${encodeURIComponent(file.id)}?fields=size,mimeType,capabilities(canDownload)&supportsAllDrives=true`, {
+      headers: { Authorization: `Bearer ${accessToken}` },
+    })
+    if (res.ok) {
+      const meta = (await res.json()) as { size?: string; mimeType?: string; capabilities?: { canDownload?: boolean } }
+      if (meta.capabilities?.canDownload === false)
+        return `${file.name}: its owner in Google Drive doesn’t allow downloading it. Ask them to allow downloads, or save it to the computer and use “Photos from the computer”.`
+      if (meta.mimeType?.startsWith('application/vnd.google-apps')) return `${file.name} isn’t a photo file (it’s a Google ${meta.mimeType.split('.').pop()}).`
+    }
+  } catch {
+    // Nothing more to learn: fall through to the general message.
+  }
+  return `${file.name} couldn’t be downloaded from Google Drive (the browser blocked it). Try again; if it keeps failing, save it to the computer and use “Photos from the computer”.`
+}
+
+/**
+ * Downloads a picked file as a File the Studio can upload. Some files come back without the
+ * headers the browser needs ("Failed to fetch"), so a second route is tried before giving up,
+ * and then the message says why.
+ */
 export async function downloadFromDrive(file: DriveFile, accessToken: string): Promise<File> {
-  const res = await fetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(file.id)}?alt=media&supportsAllDrives=true`, {
-    headers: { Authorization: `Bearer ${accessToken}` },
-  })
-  if (!res.ok) throw new Error(`Drive refused ${file.name} (${res.status})`)
-  const blob = await res.blob()
-  return new File([blob], file.name, { type: file.mimeType || blob.type })
+  const id = encodeURIComponent(file.id)
+  const routes: (() => Promise<Response>)[] = [
+    () => fetch(`${DRIVE}${id}?alt=media&supportsAllDrives=true`, { headers: { Authorization: `Bearer ${accessToken}` } }),
+    () => fetch(`${DRIVE_CONTENT}${id}?alt=media&supportsAllDrives=true&access_token=${encodeURIComponent(accessToken)}`),
+  ]
+  for (const route of routes) {
+    let res: Response
+    try {
+      res = await route()
+    } catch {
+      continue // Blocked on the way (no response to read): the next route.
+    }
+    if (res.status === 401) throw new Error(`Google sign-in ran out while downloading ${file.name}. Try again.`)
+    if (!res.ok) throw new Error(res.status === 403 ? await whyNot(file, accessToken) : `Drive refused ${file.name} (${res.status})`)
+    const blob = await res.blob()
+    return new File([blob], file.name, { type: file.mimeType || blob.type })
+  }
+  throw new Error(await whyNot(file, accessToken))
 }
