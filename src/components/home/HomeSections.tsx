@@ -21,6 +21,15 @@ export type MagazineDoc = {
 } | null
 
 const fromSanity = (img: SanityImage): Pic => ({ src: urlFor(img).width(1400).url(), alt: img.alt || '', credit: creditLine(img) || undefined })
+/** A photo's own width over height, from its file's name in the Studio (…-1200x1800-jpg), less any crop set there. */
+const ratioOf = (img: SanityImage): number | undefined => {
+  const m = img.asset?._ref.match(/-(\d+)x(\d+)-[a-z0-9]+$/)
+  if (!m) return undefined
+  const c = img.crop ?? {}
+  const w = Number(m[1]) * (1 - (c.left ?? 0) - (c.right ?? 0))
+  const h = Number(m[2]) * (1 - (c.top ?? 0) - (c.bottom ?? 0))
+  return w > 0 && h > 0 ? w / h : undefined
+}
 
 /** The chapter told as the magazine: the first. */
 const MAGAZINE_AT = 0
@@ -83,14 +92,14 @@ export function StoryShowcase({ site, chapters, magazine: m, row }: StoryProps &
     if (!p.image?.asset) return []
     const pic = fromSanity(p.image)
     const caption = p.caption?.trim() || (p._type === 'page' ? p.name?.trim() : '') || pic.credit
-    return [{ src: pic.src, alt: pic.alt || caption || brand, caption: caption || undefined, wide: p._type === 'spread' }]
+    return [{ src: pic.src, alt: pic.alt || caption || brand, caption: caption || undefined, wide: p._type === 'spread', ratio: ratioOf(p.image) }]
   })
   // The older layout: the chapter's own pictures, named by their alt text.
   const older: ShowcaseItem[] = (c?.images ?? [])
     .filter((i) => i?.asset)
     .map((i) => {
       const pic = fromSanity(i)
-      return { src: pic.src, alt: pic.alt || brand, caption: i.alt || pic.credit }
+      return { src: pic.src, alt: pic.alt || brand, caption: i.alt || pic.credit, ratio: ratioOf(i) }
     })
   const items = own.length ? own : older
   if (!items.length) return null
