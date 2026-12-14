@@ -529,3 +529,8 @@ html { -webkit-tap-highlight-color: transparent; }
     stroke-dashoffset: 0;
   }
 }
+
+/* The home page ends on the sideways row: the footer follows close under its ruler, not a gap away. */
+main:has([data-showcase]) + footer {
+  margin-top: 0;
+}

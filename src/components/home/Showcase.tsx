@@ -13,15 +13,18 @@ import { useEffect, useRef, useState } from 'react'
 import { useReducedMotion } from '@/hooks/useReducedMotion'
 import { Ruler } from '@/components/motion/Ruler'
 
-export type ShowcaseItem = { src: string; alt: string; caption?: string; wide?: boolean }
+/** `ratio`: the photo's own width over height, so it shows whole (from the Studio's file; else a page or a spread). */
+export type ShowcaseItem = { src: string; alt: string; caption?: string; wide?: boolean; ratio?: number }
 
 const SLIDE_MS = 700
 const EASE = 'cubic-bezier(0.45, 0, 0.25, 1)' // the hero's soft ease in-out, as the model book
 const GAP = 6 // between pictures: close, so the ones either side show plainly
 const WHEEL_LOCK_MS = 650
-/** Width over height: an editorial page, or a picture across two. */
+/** Width over height when a photo's own isn't known: an editorial page, or a picture across two. */
 const ASPECT = 3 / 4
 const ASPECT_WIDE = 3 / 2
+/** The widest a picture may be, as a share of the row: a wide photo gets smaller, never cut. */
+const MAX_W = { phone: 0.86, wide: 0.7 }
 /** Room under each picture for its credit (two lines). */
 const CAPTION_H = 40
 const pad2 = (n: number) => (n < 10 ? `0${n}` : `${n}`)
@@ -82,9 +85,13 @@ export function Showcase({ title, text, items }: { title: string; text?: string;
   const swipe = useRef({ x: 0, y: 0, on: false, moved: false })
   if (!N) return null
 
-  // Each picture's width at the stage's height, and where each starts along one round of the row.
+  // Each picture whole, at its own shape: as tall as the stage allows, and no wider than the row
+  // allows (then less tall). Where each starts along one round of the row.
   const picH = Math.max(0, stage.h - CAPTION_H)
-  const widths = items.map((it) => picH * (it.wide ? ASPECT_WIDE : ASPECT))
+  const maxW = stage.w * (stage.w < 640 ? MAX_W.phone : MAX_W.wide)
+  const ratios = items.map((it) => it.ratio || (it.wide ? ASPECT_WIDE : ASPECT))
+  const widths = ratios.map((r) => Math.min(picH * r, maxW))
+  const heights = widths.map((w, i) => w / ratios[i])
   const starts: number[] = []
   let x = 0
   for (const w of widths) {
@@ -128,7 +135,7 @@ export function Showcase({ title, text, items }: { title: string; text?: string;
   const small = stage.w < 640
 
   return (
-    <section data-showcase aria-label={title || 'Shows and campaigns'} aria-roledescription="carousel" className="flex flex-col gap-[clamp(14px,2.2vh,28px)] py-[clamp(48px,10vh,120px)]">
+    <section data-showcase aria-label={title || 'Shows and campaigns'} aria-roledescription="carousel" className="flex flex-col gap-[clamp(14px,2.2vh,28px)] pb-[clamp(28px,5vh,56px)] pt-[clamp(48px,10vh,120px)]">
       {/* The section's name and a line under it, quiet: as the small labels elsewhere. */}
       {(title || text) && (
         <header className="flex flex-col items-center gap-2 px-gutter text-center">
@@ -164,9 +171,10 @@ export function Showcase({ title, text, items }: { title: string; text?: string;
                 className="absolute top-0 m-0 origin-[50%_45%]"
                 style={{ left: left(k), width: widths[i], transform: `scale(${at(SCALE, d)})`, opacity: at(FADE, d), transition: anim }}
               >
-                <div className="overflow-hidden bg-line" style={{ height: picH }}>
+                {/* The whole photo, uncut; a shorter one (a wide photo) sits in the middle of the row's height. */}
+                <div style={{ height: heights[i], marginTop: (picH - heights[i]) / 2 }}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={it.src} alt={d === 0 ? it.alt : ''} draggable={false} loading={Math.abs(d) <= 2 ? 'eager' : 'lazy'} className="block size-full object-cover" />
+                  <img src={it.src} alt={d === 0 ? it.alt : ''} draggable={false} loading={Math.abs(d) <= 2 ? 'eager' : 'lazy'} className="block size-full object-contain" />
                 </div>
                 {/* The credit, as the model book sets it under a picture on a phone. */}
                 <figcaption
