@@ -233,7 +233,8 @@ export function ModelSheet({
   const frameW = pageW * cols + FOLD * (cols - 1)
   const left = (stage.w - frameW) / 2
   // Wide: the pictures start right under the name, the same gap below it as above it.
-  const top = wide ? 0 : Math.max(0, (stage.h - pageH - capH - rowH - (folded ? 24 : 0)) / 2)
+  // (Phones: any height left over goes more above the picture than under it, so the books and actions sit closer to it.)
+  const top = wide ? 0 : Math.max(0, stage.h - pageH - capH - rowH - (folded ? 24 : 0)) * (per === 1 ? 0.7 : 0.5)
 
   // Folding the phone half way: the pictures travel up into the upper half (and back down when it
   // opens) instead of jumping there. While the stage measures itself anew they are held where they
