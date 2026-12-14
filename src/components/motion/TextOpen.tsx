@@ -73,8 +73,17 @@ function picSlots(text: string, count: number) {
   return [...new Set(slots)].filter((i) => i > 0)
 }
 
+/**
+ * A closing line in capitals (“… of fashion. WE ARE THE FACE OF THE FUTURE”) always starts a line
+ * of its own, at every size, as if it had been typed on a new line in the Studio: the space after
+ * the sentence before it becomes a line break.
+ */
+export const taglineOnItsOwnLine = (text: string) =>
+  text.replace(/([.!?…][”"’')\]]*)[ \t]+(?=[A-Z][^a-z\n]*$)/, '$1\n')
+
 /** `holdVh` keeps the written statement pinned for that much more scroll (something can play over it). `pics` opens in the text as it is written. */
-export function TextOpen({ text, holdVh = 0, pics = [] }: { text: string; holdVh?: number; pics?: string[] }) {
+export function TextOpen({ text: typed, holdVh = 0, pics = [] }: { text: string; holdVh?: number; pics?: string[] }) {
+  const text = useMemo(() => taglineOnItsOwnLine(typed), [typed])
   const reduced = useReducedMotion()
   const { ref: zoneRef, progress: rawProgress } = useScrollProgress<HTMLDivElement>()
   // The timeline runs over the zone's own scroll; any hold comes after it.
