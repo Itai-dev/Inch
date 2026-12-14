@@ -789,11 +789,11 @@ export function ModelSheet({
                 <span aria-hidden className="intro-write inline-block" style={write(name)}>{name}</span>
               </h1>
             </div>
-            {/* < > beside the close on a foldable opened, as on a computer. A phone has them at the ends of the unit
+            {/* < > beside the close on a foldable opened (whatever its shape), as on a computer. A phone has them at the ends of the unit
                 switch's row, under the sizes (beside the close only when there are too few sizes for that row). */}
-            <div className={`flex items-center justify-self-end ${tall ? 'gap-5' : 'gap-3.5'}`}>
-              {(tall || stats.length <= 7) && modelArrow(beside?.prev, false, tall ? 'size-[19px]' : 'size-[15px]')}
-              {(tall || stats.length <= 7) && modelArrow(beside?.next, true, tall ? 'size-[19px] mr-3' : 'size-[15px] mr-1.5')}
+            <div className={`flex items-center justify-self-end ${per === 2 ? 'gap-5' : 'gap-3.5'}`}>
+              {(per === 2 || stats.length <= 7) && modelArrow(beside?.prev, false, per === 2 ? 'size-[19px]' : 'size-[15px]')}
+              {(per === 2 || stats.length <= 7) && modelArrow(beside?.next, true, per === 2 ? 'size-[19px] mr-3' : 'size-[15px] mr-1.5')}
               <button type="button" onClick={closeOrBack} aria-label={backBook ? `Back to ${backBook.title}` : 'Close'} className="-m-2 p-2 hover:opacity-60">
                 <svg viewBox="0 0 24 24" className="size-6 md:size-[26px]" aria-hidden>
                   <path d="M3 3l18 18M21 3L3 21" stroke="currentColor" strokeWidth="3" />
@@ -909,7 +909,7 @@ export function ModelSheet({
           <p className="sr-only" aria-live="polite">
             {visible.map((i) => `${pad2(i + 1)} ${slides[i].caption || slides[i].alt}`).join(', ')} of {pad2(N)}
           </p>
-          {underSpread && actionsRow('absolute z-20 pt-2.5', { top: top + pageH, height: ROW_H, left, width: frameW })}
+          {underSpread && actionsRow('absolute z-20 pt-2.5', { top: top + pageH, height: ROW_H, left, width: frameW }, frameW < 760)}
         </section>
       )}
 
