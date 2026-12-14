@@ -1,12 +1,19 @@
 import { QuoteVideoHero, type HeroMedia } from '@/components/motion/QuoteVideoHero'
 import { TextOpen } from '@/components/motion/TextOpen'
-import { StoryMagazine, type Chapter, type MagazineDoc } from './HomeSections'
+import { StoryMagazine, StoryShowcase, type Chapter, type MagazineDoc } from './HomeSections'
 import { DEFAULT_DOT_STATEMENT, DEFAULT_STATEMENT } from '@/lib/copy'
 import { singletonId, SITES, type Site } from '@/lib/sites'
 import { sanityFetch } from '@/sanity/lib/client'
 import { urlFor } from '@/sanity/lib/image'
 import { HOME_QUERY } from '@/sanity/lib/queries'
 import type { SanityImage } from '@/sanity/lib/types'
+
+/**
+ * Which telling of the Studio's Home page › Magazine shows under the statement: the row that
+ * travels sideways as you scroll ('row'), or the magazine you leaf through ('magazine', kept to
+ * bring back). Both read the same content.
+ */
+const HOME_STORY = 'row' as 'row' | 'magazine'
 
 type Home = {
   heroVideos?: ({ _type: 'heroVideo'; src?: string; poster?: SanityImage } | ({ _type: 'heroImage' } & SanityImage))[] | null
@@ -42,12 +49,16 @@ export async function HomeView({ site, hero = 'grow' }: { site: Site; hero?: 'sp
   const videos = heroMedia(home)
 
   // Both sites alike: the mark (INCH”'s ”, DOT.'s ■) opens to the full-screen video → the statement
-  // on scroll → the magazine.
+  // on scroll → the shows and campaigns (the sideways row, or the magazine).
   return (
     <>
       <QuoteVideoHero videos={videos} opening={hero} division={division} />
       <TextOpen text={home?.statement || (isDot ? DEFAULT_DOT_STATEMENT : DEFAULT_STATEMENT)} />
-      <StoryMagazine site={site} chapters={home?.story} magazine={home?.magazine} />
+      {HOME_STORY === 'magazine' ? (
+        <StoryMagazine site={site} chapters={home?.story} magazine={home?.magazine} />
+      ) : (
+        <StoryShowcase site={site} chapters={home?.story} magazine={home?.magazine} />
+      )}
     </>
   )
 }

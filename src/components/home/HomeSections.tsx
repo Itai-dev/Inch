@@ -3,9 +3,12 @@ import { SITES, type Site } from '@/lib/sites'
 import { urlFor } from '@/sanity/lib/image'
 import type { SanityImage } from '@/sanity/lib/types'
 import { Magazine, type Face, type Pic, type Spread } from './Magazine'
+import { Showcase, type ShowcaseItem } from './Showcase'
 
 /**
- * The home page below the statement: the agency's story as a magazine you leaf through.
+ * The home page below the statement: the shows and campaigns in a row that travels sideways as
+ * you scroll (`StoryShowcase`). The magazine you leaf through (`StoryMagazine`) is kept, off the
+ * site for now: HomeView picks which one shows (HOME_STORY there).
  */
 
 export type Chapter = { _key?: string; heading: string; text: string; images?: SanityImage[] | null }
@@ -65,4 +68,30 @@ export function StoryMagazine({ site, chapters, magazine: m }: StoryProps) {
   const cover = m?.cover?.asset ? fromSanity(m.cover) : first && 'pic' in first ? first.pic : null
   if (!cover) return null
   return <Magazine number={MAGAZINE_AT + 1} heading={m?.heading || c?.heading || ''} text={m?.text || c?.text || ''} brand={brand} division={division} cover={cover} pages={pages} />
+}
+
+/**
+ * The same Studio content (Home page › Magazine: its title, text and pages) as the sideways row:
+ * every page with a photo, in order, captioned with its Caption (else its Name); a photo laid
+ * across two pages stays wide. Name-only and blank pages have no place in a row and are left out.
+ */
+export function StoryShowcase({ site, chapters, magazine: m }: StoryProps) {
+  const { brand } = SITES[site]
+  const c = chapters?.[MAGAZINE_AT]
+  const own: ShowcaseItem[] = (m?.pages ?? []).flatMap((p) => {
+    if (!p.image?.asset) return []
+    const pic = fromSanity(p.image)
+    const caption = p.caption?.trim() || (p._type === 'page' ? p.name?.trim() : '') || pic.credit
+    return [{ src: pic.src, alt: pic.alt || caption || brand, caption: caption || undefined, wide: p._type === 'spread' }]
+  })
+  // The older layout: the chapter's own pictures, named by their alt text.
+  const older: ShowcaseItem[] = (c?.images ?? [])
+    .filter((i) => i?.asset)
+    .map((i) => {
+      const pic = fromSanity(i)
+      return { src: pic.src, alt: pic.alt || brand, caption: i.alt || pic.credit }
+    })
+  const items = own.length ? own : older
+  if (!items.length) return null
+  return <Showcase number={MAGAZINE_AT + 1} heading={m?.heading || c?.heading || ''} text={m?.text || c?.text || ''} brand={brand} items={items} />
 }
