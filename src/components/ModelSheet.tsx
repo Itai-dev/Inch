@@ -607,7 +607,8 @@ export function ModelSheet({
       )}
     </nav>
   )
-  const bookActions = (stacked = false) => (
+  /** `apart`: the selection button on a line of its own under the row, in the middle (a foldable opened, a tablet upright). */
+  const bookActions = (stacked = false, apart = false) => (
     <div className={`whitespace-nowrap ${stacked ? 'flex flex-col items-end gap-2' : 'contents'}`}>
       {bioTab && tabBtn(bioTab)}
       {instagramHref && (
@@ -617,6 +618,7 @@ export function ModelSheet({
       )}
       {talent && (
         // An action, so a button (as in the selection): solid to add, outlined once added.
+        <span className={apart ? 'flex basis-full justify-center pt-2' : 'contents'}>
         <button
           type="button"
           onClick={() => select_(talent)}
@@ -626,6 +628,7 @@ export function ModelSheet({
         >
           {selected ? 'Selected ✓' : '+ Selection'}
         </button>
+        </span>
       )}
     </div>
   )
@@ -637,8 +640,8 @@ export function ModelSheet({
     if (seg === segment && view === 'thumbnails' && book?.view === 'book') setView('book')
     else open(seg)
   }
-  // Phones: every book and action in one row across the width (the ways to see the pictures and take
-  // them, then the model herself: her bio, her Instagram), then the selection button under them.
+  // Phones: the books and actions in two rows across the width (the ways to see the pictures, then
+  // the comp card and the model herself: her bio, her Instagram), then the selection button under them.
   const bioTab = tabs.find((t) => t.segment === 'bio')
   const tabBtn = (t: { segment: string; title: string }) => (
     <button key={t.segment} type="button" onClick={() => tab(t.segment)} aria-current={t.segment === segment && !overview ? 'page' : undefined} className={`intro-write ${tabCls()}`} style={write(t.title)}>
@@ -648,13 +651,17 @@ export function ModelSheet({
   const phoneBar = (
     // (A size smaller than the detail text elsewhere: a phone's screen is short.)
     <div className={`flex flex-col gap-4 px-gutter ${rowCls} text-[clamp(12px,3.4vw,14px)]!`} style={narrow}>
-      <nav className="flex flex-wrap items-center justify-between gap-x-2.5 gap-y-3" aria-label="Books">
+      <nav className="flex flex-col gap-3" aria-label="Books">
+        {/* Two rows: the books and the overview; then the comp card, the bio and Instagram. */}
+        <div className="flex flex-wrap items-center justify-between gap-x-2.5 gap-y-3">
         {tabs.filter((t) => t !== bioTab).map(tabBtn)}
         {book && N > 0 && (
           <button type="button" onClick={() => setView('thumbnails')} aria-current={overview ? 'page' : undefined} className={`intro-write ${tabCls()}`} style={write('Overview')}>
             Overview
           </button>
         )}
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-x-2.5 gap-y-3">
         {compCard && (
           <a href={compCard} className="intro-write ink-line" style={write('Comp card')}>
             Comp card
@@ -666,6 +673,7 @@ export function ModelSheet({
             Instagram
           </a>
         )}
+        </div>
       </nav>
       {talent && (
         <button
@@ -681,10 +689,10 @@ export function ModelSheet({
     </div>
   )
   // In a row: the books and actions spread evenly across it, the same space between each.
-  const actionsRow = (className: string, style?: React.CSSProperties) => (
+  const actionsRow = (className: string, style?: React.CSSProperties, apart = false) => (
     <div className={`flex flex-wrap items-center justify-between gap-x-5 gap-y-2 ${rowCls} ${className}`} style={{ ...narrow, ...style }}>
       {bookTabs()}
-      {bookActions()}
+      {bookActions(false, apart)}
     </div>
   )
 
@@ -1013,7 +1021,7 @@ export function ModelSheet({
             ? // More than four and four (the shirt and pants sizes too): two rows still, in columns.
               renderStats('mb-4 grid items-center justify-between gap-x-3 gap-y-1.5 whitespace-nowrap px-gutter text-[clamp(13px,2.2vw,16px)]', false, Math.ceil((stats.length + 1) / 2))
             : renderStats('mb-4 flex flex-wrap items-center justify-between gap-y-1.5 px-gutter text-detail', true))}
-        {!underSpread && !wide && (per === 1 ? phoneBar : actionsRow('px-gutter'))}
+        {!underSpread && !wide && (per === 1 ? phoneBar : actionsRow('px-gutter', undefined, tall))}
         {rulerBlock}
       </div>
       )}
