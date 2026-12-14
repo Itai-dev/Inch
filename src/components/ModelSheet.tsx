@@ -164,7 +164,7 @@ export function ModelSheet({
   const [view, setView] = useState<View>(book?.view ?? 'book')
   const [unit, setUnit] = useState<Unit>('cm')
   /** The polaroid enlarged (see below). */
-  const [zoom, setZoom] = useState<number | null>(null)
+  const [zoom, setZoom] = useState<{ seg: string; i: number } | null>(null)
   const slides = book?.slides ?? []
   const N = slides.length
   const showBook = !!book && view === 'book' && N > 0
@@ -227,6 +227,7 @@ export function ModelSheet({
   const phoneFull = per === 1 && !folded && showBook
   /** Phones: the overview is as long as its pictures and the whole sheet scrolls (a short screen would leave it a slit). */
   const phoneOverview = per === 1 && !folded && view === 'thumbnails' && !!book
+  const pinTop = phoneFull || phoneOverview
   if (phoneFull || pageW * cols + FOLD * (cols - 1) > stage.w - peek * 2) {
     pageW = Math.max(0, (stage.w - peek * 2 - FOLD * (cols - 1)) / cols)
     pageH = pageW / 0.75
@@ -356,11 +357,8 @@ export function ModelSheet({
       </Link>
     )
 
-  /** The book was opened on a picture chosen in the overview: close leads back to the overview. */
-  const [fromOverview, setFromOverview] = useState(false)
   const open = (s: string) => {
     const b = books.find((x) => x.segment === s)
-    setFromOverview(false)
     setZoom(null)
     setSegment(s)
     setView(b?.view ?? 'book')
@@ -369,15 +367,7 @@ export function ModelSheet({
     window.history.replaceState(null, '', s ? `${base}/${s}` : base)
   }
   // In the bio, close (and Escape) goes back to the book rather than out of the model.
-  // From a picture chosen in the overview, back to the overview.
-  const toOverview = fromOverview && showBook
-  const closeOrBack = () => {
-    if (toOverview) {
-      setFromOverview(false)
-      setView('thumbnails')
-    } else if (backBook) open(backBook.segment)
-    else close()
-  }
+  const closeOrBack = () => (backBook ? open(backBook.segment) : close())
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -465,21 +455,18 @@ export function ModelSheet({
   thumbSize = Math.max(90, Math.floor(thumbSize))
   // (Held at that smallest size on a short screen, fewer across, so the row still fits between the side columns; it scrolls.)
   if (per === 2) thumbCols = Math.max(1, Math.min(thumbCols, Math.floor((thumbW + THUMB_GAP) / (thumbSize + THUMB_GAP))))
-  /** A picture of the overview opens its book there. */
-  const [jump, setJump] = useState<number | null>(null)
-  if (jump !== null && showBook) {
-    setJump(null)
-    setCur(spreadOf(jump))
-  }
-
-  // A polaroid enlarged: a click lifts it from its place to the middle of the screen, a click
-  // (anywhere, or Escape) lays it back. Only the print moves (it grows out of its place and back).
-  const polBook = books.find(isPol)
-  const zoomed = view === 'thumbnails' && polBook && zoom !== null && zoom < polBook.slides.length ? zoom : null
+  // A picture of the overview enlarged (a polaroid in its frame, a picture of the book as it is): a
+  // click lifts it from its place to the middle of the screen, a click (anywhere, or Escape) lays it
+  // back. Only the picture moves (it grows out of its place and back).
+  const zoomBook = zoom && shelf.find((b) => b.segment === zoom.seg)
+  const zoomed = view === 'thumbnails' && zoom && zoomBook && zoom.i < zoomBook.slides.length ? zoom : null
+  const zoomSlide = zoomed && zoomBook ? zoomBook.slides[zoomed.i] : null
+  const zoomPol = !!zoomBook && isPol(zoomBook)
+  const isZoomed = (b: Book, i: number) => zoomed?.seg === b.segment && zoomed.i === i
   const zoomEl = useRef<HTMLDivElement>(null)
-  const prints = useRef<(HTMLElement | null)[]>([])
-  const fromPrint = (k: number) => {
-    const a = prints.current[k]?.getBoundingClientRect()
+  const prints = useRef<Record<string, HTMLElement | null>>({})
+  const fromPrint = (k: { seg: string; i: number }) => {
+    const a = prints.current[`${k.seg}:${k.i}`]?.getBoundingClientRect()
     const b = zoomEl.current?.getBoundingClientRect()
     if (!a || !b) return 'none'
     return `translate(${a.left - b.left}px, ${a.top - b.top}px) scale(${a.width / b.width})`
@@ -800,7 +787,7 @@ export function ModelSheet({
           <div className="flex items-center justify-end gap-5">
             {modelArrow(beside?.prev, false, short ? 'size-[16px]' : 'size-[22px]')}
             {modelArrow(beside?.next, true, short ? 'size-[16px] mr-2' : 'size-[22px] mr-4')}
-            <button type="button" onClick={closeOrBack} aria-label={toOverview ? 'Back to the overview' : backBook ? `Back to ${backBook.title}` : 'Close'} className="hover:opacity-60">
+            <button type="button" onClick={closeOrBack} aria-label={backBook ? `Back to ${backBook.title}` : 'Close'} className="hover:opacity-60">
               <svg viewBox="0 0 24 24" className={short ? 'size-5' : 'size-[26px]'} aria-hidden>
                 <path d="M3 3l18 18M21 3L3 21" stroke="currentColor" strokeWidth="3" />
               </svg>
@@ -809,8 +796,9 @@ export function ModelSheet({
         </header>
       ) : (
         /* Top rail: logo | name | close, then the sizes under them */
-        <header className="flex shrink-0 flex-col gap-6 px-gutter pb-3 pt-[clamp(16px,2vw,28px)] sm:gap-3">
-          <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3">
+        // (Phones, where the whole sheet scrolls: the name and the close stay at the top, the sizes scroll away under them.)
+        <header className={pinTop ? 'contents' : 'flex shrink-0 flex-col gap-6 px-gutter pb-3 pt-[clamp(16px,2vw,28px)] sm:gap-3'}>
+          <div className={`grid grid-cols-[1fr_auto_1fr] items-center gap-3 ${pinTop ? 'sticky top-0 z-30 shrink-0 bg-bg px-gutter pb-3 pt-[clamp(16px,2vw,28px)]' : ''}`}>
             <Link href={sitePath(siteForDivision(division))} aria-label="Home" className="justify-self-start">
               <BrandMark division={division} className="text-[32px] md:text-[48px]" />
             </Link>
@@ -824,13 +812,14 @@ export function ModelSheet({
             <div className={`flex items-center justify-self-end ${per === 2 ? 'gap-5' : 'gap-3.5'}`}>
               {(per === 2 || stats.length <= 7) && modelArrow(beside?.prev, false, per === 2 ? 'size-[19px]' : 'size-[15px]')}
               {(per === 2 || stats.length <= 7) && modelArrow(beside?.next, true, per === 2 ? 'size-[19px] mr-3' : 'size-[15px] mr-1.5')}
-              <button type="button" onClick={closeOrBack} aria-label={toOverview ? 'Back to the overview' : backBook ? `Back to ${backBook.title}` : 'Close'} className="-m-2 p-2 hover:opacity-60">
+              <button type="button" onClick={closeOrBack} aria-label={backBook ? `Back to ${backBook.title}` : 'Close'} className="-m-2 p-2 hover:opacity-60">
                 <svg viewBox="0 0 24 24" className="size-6 md:size-[26px]" aria-hidden>
                   <path d="M3 3l18 18M21 3L3 21" stroke="currentColor" strokeWidth="3" />
                 </svg>
               </button>
             </div>
           </div>
+          <div className={pinTop ? 'shrink-0 px-gutter pb-3 pt-3' : 'contents'}>
           {!tall &&
             (per === 1
               ? stats.length > 7
@@ -840,6 +829,7 @@ export function ModelSheet({
                 : // Phones: four and four, each row from edge to edge.
                   renderStats('flex flex-wrap items-center justify-between gap-y-1.5 text-detail text-[clamp(11px,3.5vw,14px)]!', true)
               : renderStats('flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-detail md:gap-x-[clamp(14px,1.5vw,24px)]'))}
+          </div>
         </header>
       )}
 
@@ -957,8 +947,8 @@ export function ModelSheet({
                     <li key={i}>
                       {isPol(b) ? (
                         // A polaroid: the picture in its white frame. A click enlarges it.
-                        <button type="button" onClick={() => setZoom(i)} className="block w-full cursor-zoom-in" aria-label={`Enlarge ${s.alt}`}>
-                          <span ref={(el) => void (prints.current[i] = el)} className={`block ${POLAROID_FRAME} ${zoomed === i ? 'invisible' : ''}`}>
+                        <button type="button" onClick={() => setZoom({ seg: b.segment, i })} className="block w-full cursor-zoom-in" aria-label={`Enlarge ${s.alt}`}>
+                          <span ref={(el) => void (prints.current[`${b.segment}:${i}`] = el)} className={`block ${POLAROID_FRAME} ${isZoomed(b, i) ? 'invisible' : ''}`}>
                             <span className="block aspect-[3/4] overflow-hidden bg-line">
                               {/* eslint-disable-next-line @next/next/no-img-element */}
                               <img src={s.src} alt="" loading="lazy" className="size-full object-cover" />
@@ -966,17 +956,9 @@ export function ModelSheet({
                           </span>
                         </button>
                       ) : (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            open(b.segment)
-                            setJump(i)
-                            setFromOverview(true)
-                          }}
-                          className="block w-full"
-                          aria-label={`Open ${s.alt}`}
-                        >
-                          <span className="block aspect-[3/4] overflow-hidden bg-line">
+                        // A picture of the book: a click enlarges it too, where it is.
+                        <button type="button" onClick={() => setZoom({ seg: b.segment, i })} className="block w-full cursor-zoom-in" aria-label={`Enlarge ${s.alt}`}>
+                          <span ref={(el) => void (prints.current[`${b.segment}:${i}`] = el)} className={`block aspect-[3/4] overflow-hidden bg-line ${isZoomed(b, i) ? 'invisible' : ''}`}>
                             {/* eslint-disable-next-line @next/next/no-img-element */}
                             <img src={s.src} alt="" loading="lazy" className="size-full object-cover transition-opacity hover:opacity-80" />
                           </span>
@@ -991,15 +973,15 @@ export function ModelSheet({
         </section>
       )}
 
-      {/* The polaroid enlarged, in the middle of the screen; a click anywhere lays it back. */}
-      {zoomed !== null && (
-        <button type="button" onClick={unzoom} className="fixed inset-0 z-30 grid cursor-zoom-out place-items-center" aria-label="Back to the polaroids">
-          <div ref={zoomEl} className="origin-top-left" style={{ width: `min(88vw, calc(78dvh * ${POLAROID_ASPECT.toFixed(4)}))` }}>
+      {/* The picture enlarged, in the middle of the screen; a click anywhere lays it back. */}
+      {zoomed !== null && zoomSlide && (
+        <button type="button" onClick={unzoom} className="fixed inset-0 z-40 grid cursor-zoom-out place-items-center" aria-label="Back to the overview">
+          <div ref={zoomEl} className="origin-top-left" style={{ width: `min(88vw, calc(78dvh * ${(zoomPol ? POLAROID_ASPECT : 0.75).toFixed(4)}))` }}>
             {/* (The frame inside its own box, so its edges are measured on the print, not the screen.) */}
-            <span className={`block ${POLAROID_FRAME}`}>
+            <span className={`block ${zoomPol ? POLAROID_FRAME : 'shadow-[0_18px_60px_rgba(0,0,0,0.28)]'}`}>
               <span className="block aspect-[3/4] overflow-hidden bg-line">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={polBook!.slides[zoomed].src} alt={polBook!.slides[zoomed].alt} className="size-full object-cover" />
+                <img src={zoomSlide.src} alt={zoomSlide.alt} className="size-full object-cover" />
               </span>
             </span>
           </div>
