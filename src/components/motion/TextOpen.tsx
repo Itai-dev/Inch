@@ -73,8 +73,17 @@ function picSlots(text: string, count: number) {
   return [...new Set(slots)].filter((i) => i > 0)
 }
 
+/**
+ * A closing line in capitals (“… of fashion. WE ARE THE FACE OF THE FUTURE”) always starts a line
+ * of its own, at every size, as if it had been typed on a new line in the Studio: the space after
+ * the sentence before it becomes a line break.
+ */
+export const taglineOnItsOwnLine = (text: string) =>
+  text.replace(/([.!?…][”"’')\]]*)[ \t]+(?=[A-Z][^a-z\n]*$)/, '$1\n')
+
 /** `holdVh` keeps the written statement pinned for that much more scroll (something can play over it). `pics` opens in the text as it is written. */
-export function TextOpen({ text, holdVh = 0, pics = [] }: { text: string; holdVh?: number; pics?: string[] }) {
+export function TextOpen({ text: typed, holdVh = 0, pics = [] }: { text: string; holdVh?: number; pics?: string[] }) {
+  const text = useMemo(() => taglineOnItsOwnLine(typed), [typed])
   const reduced = useReducedMotion()
   const { ref: zoneRef, progress: rawProgress } = useScrollProgress<HTMLDivElement>()
   // The timeline runs over the zone's own scroll; any hold comes after it.
@@ -244,8 +253,10 @@ export function TextOpen({ text, holdVh = 0, pics = [] }: { text: string; holdVh
   })
 
   return (
-    // Without a hold, phones get a shorter zone (210vh), so the statement doesn't take a long thumb to get past.
-    <div ref={zoneRef} style={{ height: reduced ? 'auto' : holdVh ? `${ZONE_VH + holdVh}vh` : undefined }} className={`relative ${reduced || holdVh ? '' : 'h-[210vh] md:h-[270vh]'}`}>
+    // Without a hold, phones get a shorter zone (210vh), so the statement doesn't take a long thumb to get past,
+    // and it starts tucked under the video, so the ” follows behind it instead of half a screen of white
+    // (in svh: a height that holds still while the browser's bars slide away, else the ” jumps).
+    <div ref={zoneRef} style={{ height: reduced ? 'auto' : holdVh ? `${ZONE_VH + holdVh}vh` : undefined }} className={`relative ${reduced || holdVh ? '' : 'h-[210vh] md:h-[270vh] max-md:-mt-[22svh]'}`}>
       <div className={`${reduced ? 'py-32' : 'sticky top-0 h-dvh'} flex items-center justify-center overflow-hidden px-gutter`}>
         {/* Placed from the layout effect below (its lift, then its exit). */}
         <div ref={wrapRef} className={`relative max-w-[90vw] md:max-w-[min(94vw,120dvh)] ${set ? 'w-max md:max-w-none' : 'w-[90vw] md:w-[min(94vw,120dvh)]'}`}>

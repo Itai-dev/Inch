@@ -39,13 +39,20 @@ function addItems(wrap: Wrap, kinds: { name: string; title: string }[]) {
     const [busy, setBusy] = useState<string | null>(null)
     const [error, setError] = useState<string | null>(null)
 
+    // One photo that fails doesn't stop the rest: they're all tried, and the failures listed after.
     const upload = async (files: Source[]) => {
+      const failed: string[] = []
       for (const [i, f] of files.entries()) {
         setBusy(`Uploading ${i + 1} of ${files.length}: ${f.name}`)
-        const file = await f.file()
-        const asset = await client.assets.upload('image', file, { filename: file.name, ...(f.source ? { source: f.source } : {}) })
-        props.onItemAppend(wrap(asset._id))
+        try {
+          const file = await f.file()
+          const asset = await client.assets.upload('image', file, { filename: file.name, ...(f.source ? { source: f.source } : {}) })
+          props.onItemAppend(wrap(asset._id))
+        } catch (e) {
+          failed.push((e as Error).message)
+        }
       }
+      if (failed.length) throw new Error(failed.length === files.length ? failed.join('\n') : `${files.length - failed.length} of ${files.length} added. Not added:\n${failed.join('\n')}`)
     }
     const run = async (work: () => Promise<void>) => {
       setError(null)
@@ -103,7 +110,9 @@ function addItems(wrap: Wrap, kinds: { name: string; title: string }[]) {
         </Grid>
         {error && (
           <Card tone="critical" padding={3} radius={2}>
-            <Text size={1}>{error}</Text>
+            <Text size={1} style={{ whiteSpace: 'pre-line' }}>
+              {error}
+            </Text>
           </Card>
         )}
       </Stack>
