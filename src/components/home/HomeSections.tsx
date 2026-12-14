@@ -71,7 +71,7 @@ export function StoryMagazine({ site, chapters, magazine: m }: StoryProps) {
 }
 
 /**
- * The same Studio content (Home page › Magazine: its title, text and pages) as the sideways row:
+ * The same Studio content (Home page › Magazine: its title and pages) as the sideways row:
  * every page with a photo, in order, captioned with its Caption (else its Name); a photo laid
  * across two pages stays wide. Name-only and blank pages have no place in a row and are left out.
  */
@@ -93,5 +93,6 @@ export function StoryShowcase({ site, chapters, magazine: m }: StoryProps) {
     })
   const items = own.length ? own : older
   if (!items.length) return null
-  return <Showcase number={MAGAZINE_AT + 1} heading={m?.heading || c?.heading || ''} text={m?.text || c?.text || ''} brand={brand} items={items} />
+  // Only the title, small and quiet, over the row (the Magazine's text is for the magazine's first page).
+  return <Showcase title={m?.heading || c?.heading || ''} items={items} />
 }
