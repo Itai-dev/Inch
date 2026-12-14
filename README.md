@@ -70,10 +70,10 @@ talent · category · application · selection (filtered by `division`) · homeP
 ## Open items
 
 - [ ] Apply criteria (age/height ranges per division) — agree with INCH”
-- [ ] Application email notification (Resend or similar) — `src/app/api/apply/route.ts`
+- [ ] Application emails (Resend, `src/app/api/apply/route.ts`): set in Vercel `RESEND_API_KEY`, `APPLY_FROM_EMAIL`, and each site's recipients — `APPLY_NOTIFY_EMAIL_INCH` (INCH” applications, to Nir) and `APPLY_NOTIFY_EMAIL_DOT` (DOT. applications, to Anna); comma-separated for several. `APPLY_NOTIFY_EMAIL` is the fallback for both.
 - [ ] Final logo SVGs (INCH” + DOT.) → `Logo.tsx`
 - [ ] Final DOT. statement copy (Studio → DOT. → Home page)
-- [ ] Privacy + accessibility copy (IS 5568)
+- [ ] Privacy + accessibility pages: drafted in English and Hebrew; fill in the parts marked in red (legal name, coordinator, dates) and have them checked by INCH”'s lawyer
 - [ ] Analytics + cookie consent, depending on tools chosen
 - [ ] Bot protection on `/api/apply` and `/api/selection` (Turnstile / rate limit)
 

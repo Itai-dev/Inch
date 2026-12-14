@@ -842,6 +842,28 @@ export function ModelSheet({
               >
                 {idx.map((i) => {
                   const s = slides[i]
+                  const credit = o === 0 && (per === 1 || tall) && !!s.caption && !polaroids
+                  // A horizontal picture in a frame much narrower than it (a phone, a folded phone, a
+                  // split screen): shown whole, as wide as the frame and only as tall as it needs, in
+                  // the middle of the page with its credit under it. Cropped to the frame, only a
+                  // strip from its middle would show. (Not turned on its side: the rest of the page
+                  // would stay upright, so the phone would have to be turned for one picture.)
+                  const ratio = s.ratio ?? 1.5
+                  if (wide && !polaroids && pageH > 0 && ratio > (w / pageH) * 1.15) {
+                    return (
+                      <figure key={i} className="m-0 flex shrink-0 flex-col justify-center" style={{ width: w, height: pageH + capH }}>
+                        <div className="relative overflow-hidden bg-line" style={{ width: w, height: Math.min(pageH, w / ratio) }}>
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img src={s.src} alt={o === 0 ? s.alt : ''} draggable={false} className="block size-full object-cover" />
+                        </div>
+                        {credit && (
+                          <figcaption className="line-clamp-3 break-words text-pretty pt-1.5 text-[10px] uppercase leading-[1.35] tracking-[0.14em] text-muted">
+                            {creditLines(s.caption!)}
+                          </figcaption>
+                        )}
+                      </figure>
+                    )
+                  }
                   // Every picture carries its own credit, also when both pages are of one shoot.
                   return (
                     <figure key={i} className="m-0 shrink-0" style={{ width: w }}>
@@ -864,7 +886,7 @@ export function ModelSheet({
                           <img src={s.src} alt={o === 0 ? s.alt : ''} draggable={false} className={`block size-full ${s.landscape && !wide ? 'object-contain' : 'object-cover'}`} />
                         </div>
                       )}
-                      {o === 0 && (per === 1 || tall) && s.caption && !polaroids && (
+                      {credit && s.caption && (
                         <figcaption className={`line-clamp-3 ${idx.length === 1 ? '' : 'pr-3'} break-words text-pretty pt-1.5 text-[10px] uppercase leading-[1.35] tracking-[0.14em] text-muted`}>
                           {creditLines(s.caption)}
                         </figcaption>

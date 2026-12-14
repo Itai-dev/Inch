@@ -26,11 +26,12 @@ export const creditLine = (img: SanityImage) =>
     .filter(Boolean)
     .join(' / ')
 
-/** Sanity asset refs carry the size: image-<hash>-1500x1000-jpg. */
-const isLandscape = (img: SanityImage) => {
+/** Sanity asset refs carry the size: image-<hash>-1500x1000-jpg. Width over height, when it can be read. */
+const ratioOf = (img: SanityImage) => {
   const m = img.asset?._ref.match(/-(\d+)x(\d+)-/)
-  return !!m && Number(m[1]) > Number(m[2])
+  return m && Number(m[2]) > 0 ? Number(m[1]) / Number(m[2]) : undefined
 }
+const isLandscape = (img: SanityImage) => (ratioOf(img) ?? 0) > 1
 
 export const imageSlides = (images: SanityImage[] = [], name: string): Slide[] =>
   images
@@ -42,6 +43,7 @@ export const imageSlides = (images: SanityImage[] = [], name: string): Slide[] =
       // Credits only where they have been filled in in the Studio (photographer, publication…).
       caption: creditLine(img) || undefined,
       landscape: isLandscape(img),
+      ratio: ratioOf(img),
     }))
 
 export const placeholderSlides = (n = 10): Slide[] =>
