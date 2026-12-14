@@ -70,7 +70,7 @@ talent · category · application · selection (filtered by `division`) · homeP
 ## Open items
 
 - [ ] Apply criteria (age/height ranges per division) — agree with INCH”
-- [ ] Application emails (Resend, `src/app/api/apply/route.ts`): set in Vercel `RESEND_API_KEY`, `APPLY_FROM_EMAIL`, and each site's recipients — `APPLY_NOTIFY_EMAIL_INCH` (INCH” applications, to Nir) and `APPLY_NOTIFY_EMAIL_DOT` (DOT. applications, to Anna); comma-separated for several. `APPLY_NOTIFY_EMAIL` is the fallback for both.
+- [ ] Application emails (Resend, `src/app/api/apply/route.ts`): set in Vercel `RESEND_API_KEY`, `APPLY_FROM_EMAIL`, INCH” applications go to info@inch-models.com (Nir), DOT. to booking@inch-models.com (Anna); `APPLY_NOTIFY_EMAIL_INCH` / `APPLY_NOTIFY_EMAIL_DOT` override them (the old `APPLY_NOTIFY_EMAIL` is no longer read). `APPLY_FROM_EMAIL` must be on a domain verified in Resend, or Resend only delivers to its own account's address.
 - [ ] Final logo SVGs (INCH” + DOT.) → `Logo.tsx`
 - [ ] Final DOT. statement copy (Studio → DOT. → Home page)
 - [ ] Privacy + accessibility pages: drafted in English and Hebrew; fill in the parts marked in red (legal name, coordinator, dates) and have them checked by INCH”'s lawyer

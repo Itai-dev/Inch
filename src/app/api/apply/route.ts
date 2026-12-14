@@ -188,19 +188,16 @@ export async function POST(req: Request) {
   return NextResponse.json({ ok: true })
 }
 
-/** Where applications go until the agency's own address is set (Vercel, see `recipients`). */
-// TODO: the agency's scouting address.
-const DEFAULT_TO = 'itaiagami@gmail.com'
-
 /**
- * Each site's applications go to its own people: INCH” (women) to APPLY_NOTIFY_EMAIL_INCH, DOT. (men)
- * to APPLY_NOTIFY_EMAIL_DOT. Either one unset falls back to APPLY_NOTIFY_EMAIL, then to DEFAULT_TO.
- * Several addresses: comma-separated. (Kept in Vercel, not the Studio, so they never show in the
- * site's public content.)
+ * Each site's applications go to its own people: INCH” (women) to Nir, the agency's owner, and
+ * DOT. (men) to Anna, who runs DOT. APPLY_NOTIFY_EMAIL_INCH / APPLY_NOTIFY_EMAIL_DOT (Vercel) replace
+ * them; several addresses comma-separated. (The older APPLY_NOTIFY_EMAIL is no longer read.)
  */
+const DEFAULT_TO = { women: 'info@inch-models.com', men: 'booking@inch-models.com' } as const
+
 const recipients = (division: 'women' | 'men') => {
   const own = division === 'men' ? process.env.APPLY_NOTIFY_EMAIL_DOT : process.env.APPLY_NOTIFY_EMAIL_INCH
-  return (own || process.env.APPLY_NOTIFY_EMAIL || DEFAULT_TO)
+  return (own || DEFAULT_TO[division])
     .split(',')
     .map((s) => s.trim())
     .filter(Boolean)
