@@ -605,9 +605,9 @@ export function ModelSheet({
   const bookTabs = (stacked = false) => (
     <nav className={stacked ? 'flex flex-col items-end gap-2' : 'contents'} aria-label="Books">
       {tabs.filter((t) => t !== bioTab).map(tabBtn)}
-      {book && N > 0 && (
+      {overviewOf && (
         // The overview, as a tab of its own: marked while it is open; a book's tab goes back.
-        <button type="button" onClick={() => setView('thumbnails')} aria-current={overview ? 'page' : undefined} className={`intro-write ${tabCls()}`} style={write('Overview')}>
+        <button type="button" onClick={openOverview} aria-current={overview ? 'page' : undefined} className={`intro-write ${tabCls()}`} style={write('Overview')}>
           Overview
         </button>
       )}
@@ -644,6 +644,12 @@ export function ModelSheet({
     </div>
   )
   const rowCls = 'text-detail font-bold uppercase'
+  /** The book the Overview tab shows: the one open, or (from the bio) the one last open. */
+  const overviewOf = book && N > 0 ? book : backBook && backBook.slides.length > 0 ? backBook : undefined
+  const openOverview = () => {
+    if (!book && backBook) open(backBook.segment)
+    setView('thumbnails')
+  }
   /** The overview (all the book at once) is open. */
   const overview = view === 'thumbnails' && !!book && book.view === 'book'
   /** A book's tab: opens that book, or (its own, from its overview) goes back to it where it was. */
@@ -666,8 +672,8 @@ export function ModelSheet({
         {/* Two rows: the books and the overview; then the comp card, the bio and Instagram. */}
         <div className="flex flex-wrap items-center justify-between gap-x-2.5 gap-y-3">
         {tabs.filter((t) => t !== bioTab).map(tabBtn)}
-        {book && N > 0 && (
-          <button type="button" onClick={() => setView('thumbnails')} aria-current={overview ? 'page' : undefined} className={`intro-write ${tabCls()}`} style={write('Overview')}>
+        {overviewOf && (
+          <button type="button" onClick={openOverview} aria-current={overview ? 'page' : undefined} className={`intro-write ${tabCls()}`} style={write('Overview')}>
             Overview
           </button>
         )}
@@ -995,14 +1001,6 @@ export function ModelSheet({
           <p className="m-auto max-w-[44ch] whitespace-pre-line py-8 text-center text-[clamp(19px,1.7vw,27px)] leading-[1.4] tracking-[-0.01em]">
             <TypeText text={bio} at={40} ms={Math.min(3, 1100 / Math.max(1, Array.from(bio).length))} />
           </p>
-          {backBook && (
-            <button type="button" onClick={() => open(backBook.segment)} className={`mx-auto mb-auto flex items-center gap-2 pb-8 ${rowCls} hover:opacity-60`} style={narrow}>
-              <svg viewBox="0 0 64 24" aria-hidden className="h-[0.9em] w-auto scale-x-[-1]">
-                <path d="M1 12h60M50 2l11 10-11 10" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="square" vectorEffect="non-scaling-stroke" />
-              </svg>
-              Back to {backBook.title}
-            </button>
-          )}
         </section>
       )}
 
