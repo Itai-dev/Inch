@@ -225,6 +225,8 @@ export function ModelSheet({
   // A phone (a foldable closed too): the picture always from gutter to gutter, as on an iPhone; where the
   // screen is too short for that, the page scrolls a little to the books under it.
   const phoneFull = per === 1 && !folded && showBook
+  /** Phones: the overview is as long as its pictures and the whole sheet scrolls (a short screen would leave it a slit). */
+  const phoneOverview = per === 1 && !folded && view === 'thumbnails' && !!book
   if (phoneFull || pageW * cols + FOLD * (cols - 1) > stage.w - peek * 2) {
     pageW = Math.max(0, (stage.w - peek * 2 - FOLD * (cols - 1)) / cols)
     pageH = pageW / 0.75
@@ -281,6 +283,12 @@ export function ModelSheet({
   const spreadAt = (abs: number) => spreads[mod(abs, S)] ?? []
   const spreadOf = (i: number) => Math.max(0, spreads.findIndex((sp) => sp.includes(i)))
   const visible = spreadAt(cur)
+  // The pages per spread changed (a foldable opened or closed, a phone turned): stay on the same picture.
+  const [anchor, setAnchor] = useState({ cols, slide: 0 })
+  if (anchor.cols !== cols) {
+    setAnchor({ cols, slide: anchor.slide })
+    setCur(spreadOf(anchor.slide))
+  } else if (N > 0 && anchor.slide !== (visible[0] ?? 0)) setAnchor({ cols, slide: visible[0] ?? 0 })
 
   // Moving through the book ends the opening slide (data-current): left on, it holds the spread
   // being left where it is and starts over on the one coming in, which leaves a hole between them.
@@ -348,8 +356,11 @@ export function ModelSheet({
       </Link>
     )
 
+  /** The book was opened on a picture chosen in the overview: close leads back to the overview. */
+  const [fromOverview, setFromOverview] = useState(false)
   const open = (s: string) => {
     const b = books.find((x) => x.segment === s)
+    setFromOverview(false)
     setZoom(null)
     setSegment(s)
     setView(b?.view ?? 'book')
@@ -358,7 +369,15 @@ export function ModelSheet({
     window.history.replaceState(null, '', s ? `${base}/${s}` : base)
   }
   // In the bio, close (and Escape) goes back to the book rather than out of the model.
-  const closeOrBack = () => (backBook ? open(backBook.segment) : close())
+  // From a picture chosen in the overview, back to the overview.
+  const toOverview = fromOverview && showBook
+  const closeOrBack = () => {
+    if (toOverview) {
+      setFromOverview(false)
+      setView('thumbnails')
+    } else if (backBook) open(backBook.segment)
+    else close()
+  }
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -420,7 +439,9 @@ export function ModelSheet({
   // columns chosen for the largest cells), centred in the stage; phones get three across and scroll.
   const shelf = books.filter((b) => b.view === 'book' && b.slides.length > 0)
   const isPol = (b: Book) => b.segment === 'polaroids'
-  const thumbPad = wide ? (short ? SIDE_W_SHORT : SIDE_W) + 16 : 20
+  // (Wide: clear of the side columns, however wide their longest line runs.)
+  const [sideW, setSideW] = useState(0)
+  const thumbPad = wide ? Math.max(short ? SIDE_W_SHORT : SIDE_W, sideW) + 16 : 20
   const thumbW = Math.max(0, stage.w - thumbPad * 2)
   const thumbH = Math.max(0, stage.h - 32)
   let thumbCols = 3
@@ -742,6 +763,12 @@ export function ModelSheet({
     const tops = sideTop.current?.tops ?? cols.map((c) => innerHeight / 2 - (c?.offsetHeight ?? 0) / 2)
     cols.forEach((c, k) => c && (c.style.top = `${tops[k].toFixed(1)}px`))
   })
+  // How far in from the edges the side columns reach (the overview keeps clear of them).
+  useLayoutEffect(() => {
+    const l = leftCol.current?.getBoundingClientRect()
+    const r = rightCol.current?.getBoundingClientRect()
+    setSideW(wide ? Math.ceil(Math.max(l?.right ?? 0, r ? innerWidth - r.left : 0)) : 0)
+  }, [wide, short, stage.w, stage.h, unit, segment, view])
   // The window resized: measure again.
   useEffect(() => {
     const again = () => (sideTop.current = null)
@@ -756,7 +783,7 @@ export function ModelSheet({
       role="dialog"
       aria-modal="true"
       aria-label={name}
-      className={`model-sheet fixed inset-0 z-50 flex flex-col bg-bg text-fg ${phoneFull ? 'overflow-y-auto overflow-x-hidden' : 'overflow-hidden'}`}
+      className={`model-sheet fixed inset-0 z-50 flex flex-col bg-bg text-fg ${phoneFull || phoneOverview ? 'overflow-y-auto overflow-x-hidden' : 'overflow-hidden'}`}
     >
       {wide ? (
         // Top rail, wide: the logo on the left, the name in the middle, close on the right; the same
@@ -771,7 +798,7 @@ export function ModelSheet({
           <div className="flex items-center justify-end gap-5">
             {modelArrow(beside?.prev, false, short ? 'size-[16px]' : 'size-[22px]')}
             {modelArrow(beside?.next, true, short ? 'size-[16px] mr-2' : 'size-[22px] mr-4')}
-            <button type="button" onClick={closeOrBack} aria-label={backBook ? `Back to ${backBook.title}` : 'Close'} className="hover:opacity-60">
+            <button type="button" onClick={closeOrBack} aria-label={toOverview ? 'Back to the overview' : backBook ? `Back to ${backBook.title}` : 'Close'} className="hover:opacity-60">
               <svg viewBox="0 0 24 24" className={short ? 'size-5' : 'size-[26px]'} aria-hidden>
                 <path d="M3 3l18 18M21 3L3 21" stroke="currentColor" strokeWidth="3" />
               </svg>
@@ -795,7 +822,7 @@ export function ModelSheet({
             <div className={`flex items-center justify-self-end ${per === 2 ? 'gap-5' : 'gap-3.5'}`}>
               {(per === 2 || stats.length <= 7) && modelArrow(beside?.prev, false, per === 2 ? 'size-[19px]' : 'size-[15px]')}
               {(per === 2 || stats.length <= 7) && modelArrow(beside?.next, true, per === 2 ? 'size-[19px] mr-3' : 'size-[15px] mr-1.5')}
-              <button type="button" onClick={closeOrBack} aria-label={backBook ? `Back to ${backBook.title}` : 'Close'} className="-m-2 p-2 hover:opacity-60">
+              <button type="button" onClick={closeOrBack} aria-label={toOverview ? 'Back to the overview' : backBook ? `Back to ${backBook.title}` : 'Close'} className="-m-2 p-2 hover:opacity-60">
                 <svg viewBox="0 0 24 24" className="size-6 md:size-[26px]" aria-hidden>
                   <path d="M3 3l18 18M21 3L3 21" stroke="currentColor" strokeWidth="3" />
                 </svg>
@@ -916,7 +943,7 @@ export function ModelSheet({
 
       {/* The overview: every book at once, each under its name, as large as fits, in the middle of the stage. */}
       {view === 'thumbnails' && book && (
-        <section ref={stageRef} className="relative flex min-h-0 flex-1 flex-col overflow-y-auto" aria-label={`${name}, overview`}>
+        <section ref={stageRef} className={`relative flex flex-col ${phoneOverview ? 'flex-[1_0_auto]' : 'min-h-0 flex-1 overflow-y-auto'}`} aria-label={`${name}, overview`}>
           <div style={{ ...at(INTRO_AT), width: thumbCols * thumbSize + (thumbCols - 1) * THUMB_GAP, gap: SECTION_GAP }} className="intro-crop m-auto flex shrink-0 flex-col py-4">
             {shelf.map((b) => (
               <div key={b.segment} className="flex flex-col">
@@ -942,6 +969,7 @@ export function ModelSheet({
                           onClick={() => {
                             open(b.segment)
                             setJump(i)
+                            setFromOverview(true)
                           }}
                           className="block w-full"
                           aria-label={`Open ${s.alt}`}
@@ -1022,7 +1050,7 @@ export function ModelSheet({
             ? // More than four and four (the shirt and pants sizes too): two rows still, in columns.
               renderStats('mb-4 grid items-center justify-between gap-x-3 gap-y-1.5 whitespace-nowrap px-gutter text-[clamp(13px,2.2vw,16px)]', false, Math.ceil((stats.length + 1) / 2))
             : renderStats('mb-4 flex flex-wrap items-center justify-between gap-y-1.5 px-gutter text-detail', true))}
-        {!underSpread && !wide && (per === 1 ? phoneBar : actionsRow('px-gutter', undefined, tall))}
+        {!underSpread && !wide && (per === 1 ? phoneBar : actionsRow('px-gutter', undefined, tall || stage.w < 760))}
         {rulerBlock}
       </div>
       )}
