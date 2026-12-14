@@ -71,11 +71,12 @@ export function StoryMagazine({ site, chapters, magazine: m }: StoryProps) {
 }
 
 /**
- * The same Studio content (Home page › Magazine: its title and pages) as the sideways row:
+ * The Magazine's pages (Studio › Home page › Magazine) as the sideways row, under its own title and
+ * text (Home page › Shows & campaigns):
  * every page with a photo, in order, captioned with its Caption (else its Name); a photo laid
  * across two pages stays wide. Name-only and blank pages have no place in a row and are left out.
  */
-export function StoryShowcase({ site, chapters, magazine: m }: StoryProps) {
+export function StoryShowcase({ site, chapters, magazine: m, row }: StoryProps & { row?: { title?: string | null; text?: string | null } | null }) {
   const { brand } = SITES[site]
   const c = chapters?.[MAGAZINE_AT]
   const own: ShowcaseItem[] = (m?.pages ?? []).flatMap((p) => {
@@ -93,6 +94,7 @@ export function StoryShowcase({ site, chapters, magazine: m }: StoryProps) {
     })
   const items = own.length ? own : older
   if (!items.length) return null
-  // Only the title, small and quiet, over the row (the Magazine's text is for the magazine's first page).
-  return <Showcase title={m?.heading || c?.heading || ''} items={items} />
+  // Its own title and text (Studio › Home page › Shows & campaigns); until the row has a title of
+  // its own, the Magazine's. (An empty text is simply left out.)
+  return <Showcase title={row?.title?.trim() || m?.heading || c?.heading || ''} text={row?.text?.trim() || ''} items={items} />
 }

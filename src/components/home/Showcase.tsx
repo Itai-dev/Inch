@@ -5,8 +5,9 @@
  * the same slide (700 ms, the hero's soft ease), the same ruler from the hero under it, the same
  * ways to move (a swipe, a sideways scroll on a trackpad, either half of the row, the arrow keys
  * while it has focus, a number on the ruler). The row goes round and round, as the ruler does.
- * The picture in the middle is full size; the ones beside it smaller and fainter, so each grows as
- * it comes in and fades as it leaves. With reduced motion everything simply changes place.
+ * The picture in the middle is full size; the ones beside it a little smaller and fainter, close
+ * enough to show there is more. Coming into view, the row slides in from the side with the scroll.
+ * With reduced motion everything simply changes place.
  */
 import { useEffect, useRef, useState } from 'react'
 import { useReducedMotion } from '@/hooks/useReducedMotion'
@@ -16,7 +17,7 @@ export type ShowcaseItem = { src: string; alt: string; caption?: string; wide?: 
 
 const SLIDE_MS = 700
 const EASE = 'cubic-bezier(0.45, 0, 0.25, 1)' // the hero's soft ease in-out, as the model book
-const GAP = 16 // between pictures, as between the model book's spreads
+const GAP = 6 // between pictures: close, so the ones either side show plainly
 const WHEEL_LOCK_MS = 650
 /** Width over height: an editorial page, or a picture across two. */
 const ASPECT = 3 / 4
@@ -26,11 +27,11 @@ const CAPTION_H = 40
 const pad2 = (n: number) => (n < 10 ? `0${n}` : `${n}`)
 const mod = (a: number, n: number) => ((a % n) + n) % n
 /** How the pictures shrink and fade, by how many places they are from the middle one. */
-const SCALE = [1, 0.84, 0.72]
-const FADE = [1, 0.45, 0.15]
+const SCALE = [1, 0.92, 0.86]
+const FADE = [1, 0.75, 0.45]
 const at = (list: number[], d: number) => list[Math.min(list.length - 1, Math.abs(d))]
 
-export function Showcase({ title, items }: { title: string; items: ShowcaseItem[] }) {
+export function Showcase({ title, text, items }: { title: string; text?: string; items: ShowcaseItem[] }) {
   const N = items.length
   const reduced = useReducedMotion()
   // Unbounded, so the row (and the ruler) always slides the short way round.
@@ -44,6 +45,38 @@ export function Showcase({ title, items }: { title: string; items: ShowcaseItem[
     ro.observe(el)
     return () => ro.disconnect()
   }, [])
+
+  // The entrance: from a good part of the screen to the right while the row comes up from the foot
+  // of the screen, to its place once it is a little past halfway up. Drawn straight onto the DOM.
+  const entry = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const el = entry.current
+    const st = stageRef.current
+    if (!el || !st) return
+    if (reduced) {
+      el.style.transform = ''
+      return
+    }
+    let frame = 0
+    const draw = () => {
+      frame = 0
+      const r = st.getBoundingClientRect()
+      const p = Math.min(1, Math.max(0, (innerHeight - r.top) / (innerHeight * 0.6)))
+      const e = 1 - Math.pow(1 - p, 3)
+      el.style.transform = e >= 1 ? '' : `translate3d(${((1 - e) * r.width * 0.45).toFixed(1)}px, 0, 0)`
+    }
+    const on = () => {
+      if (!frame) frame = requestAnimationFrame(draw)
+    }
+    draw()
+    addEventListener('scroll', on, { passive: true })
+    addEventListener('resize', on)
+    return () => {
+      cancelAnimationFrame(frame)
+      removeEventListener('scroll', on)
+      removeEventListener('resize', on)
+    }
+  }, [reduced, N])
 
   const wheelLock = useRef(false)
   const swipe = useRef({ x: 0, y: 0, on: false, moved: false })
@@ -96,21 +129,28 @@ export function Showcase({ title, items }: { title: string; items: ShowcaseItem[
 
   return (
     <section data-showcase aria-label={title || 'Shows and campaigns'} aria-roledescription="carousel" className="flex flex-col gap-[clamp(14px,2.2vh,28px)] py-[clamp(48px,10vh,120px)]">
-      {/* The section's name, quiet: as the small labels elsewhere. */}
-      {title && <h2 className="label px-gutter text-center text-muted">{title}</h2>}
+      {/* The section's name and a line under it, quiet: as the small labels elsewhere. */}
+      {(title || text) && (
+        <header className="flex flex-col items-center gap-2 px-gutter text-center">
+          {title && <h2 className="label text-muted">{title}</h2>}
+          {text && <p className="max-w-[52ch] whitespace-pre-line text-[clamp(13px,1vw,15px)] leading-[1.4] text-muted [text-wrap:pretty]">{text}</p>}
+        </header>
+      )}
 
       <div
         ref={stageRef}
         tabIndex={0}
         aria-label={title || 'Shows and campaigns'}
         onKeyDown={onKey}
-        className="relative h-[min(68svh,118vw)] select-none overflow-hidden outline-offset-[-3px]"
+        className="relative h-[min(62svh,98vw)] select-none overflow-hidden outline-offset-[-3px]"
         onWheel={onWheel}
         onPointerDown={onDown}
         onPointerUp={onUp}
         onPointerCancel={() => (swipe.current.on = false)}
         style={{ touchAction: 'pan-y' }}
       >
+        {/* Coming into view, the whole row slides in from the right with the scroll, so it reads as sideways. */}
+        <div ref={entry} className="absolute inset-0 will-change-transform">
         {/* The row, moved so the current picture stands in the middle. */}
         <div className="absolute inset-y-0 left-1/2" style={{ transform: `translateX(${-centre(cur)}px)`, transition: reduced ? 'none' : `transform ${SLIDE_MS}ms ${EASE}` }}>
           {ks.map((k) => {
@@ -138,6 +178,7 @@ export function Showcase({ title, items }: { title: string; items: ShowcaseItem[
               </figure>
             )
           })}
+        </div>
         </div>
         {/* Either half of the row: back / on. */}
         <button type="button" tabIndex={-1} aria-hidden data-cursor="grab" className="absolute inset-y-0 left-0 w-1/2" onClick={() => !swipe.current.moved && step(-1)} />

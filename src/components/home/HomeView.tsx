@@ -24,6 +24,7 @@ type Home = {
   introImages?: SanityImage[]
   story?: Chapter[] | null
   magazine?: MagazineDoc
+  row?: { title?: string | null; text?: string | null } | null
 } | null
 
 /**
@@ -57,7 +58,7 @@ export async function HomeView({ site, hero = 'grow' }: { site: Site; hero?: 'sp
       {HOME_STORY === 'magazine' ? (
         <StoryMagazine site={site} chapters={home?.story} magazine={home?.magazine} />
       ) : (
-        <StoryShowcase site={site} chapters={home?.story} magazine={home?.magazine} />
+        <StoryShowcase site={site} chapters={home?.story} magazine={home?.magazine} row={home?.row} />
       )}
     </>
   )

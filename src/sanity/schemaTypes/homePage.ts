@@ -58,9 +58,20 @@ export const homePage = defineType({
       rows: 3,
     }),
     defineField({
+      name: 'row',
+      title: 'Shows & campaigns',
+      description: 'The row of photos under the statement, sliding sideways. Its photos and their captions are the Magazine’s pages below.',
+      type: 'object',
+      options: { collapsible: true, collapsed: false },
+      fields: [
+        defineField({ name: 'title', title: 'Title', description: 'Small, over the row. Leave empty for none.', type: 'string', validation: (r) => r.max(60) }),
+        defineField({ name: 'text', title: 'Text', description: 'A line or two under the title. Leave empty for none.', type: 'text', rows: 3, validation: (r) => r.max(280) }),
+      ],
+    }),
+    defineField({
       name: 'magazine',
       title: 'Magazine',
-      description: 'The magazine under the statement, page by page. It shows only what is added here; with no pages, the home page has no magazine.',
+      description: 'The photos under the statement, page by page: shown in the Shows & campaigns row (and in the magazine, kept for later). Each photo’s Caption is printed under it. With no pages, the home page has neither.',
       type: 'object',
       options: { collapsible: true, collapsed: false },
       fields: [
