@@ -48,9 +48,13 @@ export default async function SiteLayout({ children, params }: LayoutProps<'/[si
   return (
     <html lang="en" data-theme={site === 'dot' ? 'dot' : undefined}>
       <body className="antialiased">
+        {/* Keyboard and screen-reader users: straight past the menu to the page (shown when focused). */}
+        <a href="#content" className="skip-link">
+          Skip to content
+        </a>
         <SelectionProvider site={site}>
           <Header site={site} />
-          <main className="min-h-dvh">{children}</main>
+          <main id="content" tabIndex={-1} className="min-h-dvh outline-none">{children}</main>
           <Footer site={site} />
           <SiteSwitch site={site} />
           <SelectionTray site={site} email={settings?.email || DEMO_CONTACT.email} />

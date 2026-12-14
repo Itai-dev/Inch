@@ -66,30 +66,33 @@ const readSkipLoader = () => {
   }
 }
 
-// Set once the intro has played: in module memory (in-site navigation) and for the browser
-// session (sessionStorage), so coming back to the home page by any route (from DOT., a model,
-// the application, a reload, a link) shows the hero already open; only the first visit of a
-// session gets the loader, the video opening and the logo arriving.
-let introPlayed = false
-const INTRO_PLAYED = 'inch:intro-played'
+// Set once the intro has played, for each site on its own (INCH” and DOT. each open with their
+// own intro the first time you come to them, also when you come from the other through the
+// switch): in module memory (in-site navigation) and for the browser session (sessionStorage), so
+// coming back to a site's home page by any route (a model, the application, a reload, a link, the
+// other site) shows its hero already open; only its first visit of a session gets the loader, the
+// video opening and the logo arriving.
+type Division = 'women' | 'men'
+const introPlayed: Record<Division, boolean> = { women: false, men: false }
+const INTRO_PLAYED: Record<Division, string> = { women: 'inch:intro-played', men: 'dot:intro-played' }
 /** What it was when this hero appeared: marking the intro played as it ends mustn't turn the rest
  * of this visit's choreography (the menu typing in, the logo arriving) into a return visit's. */
-let introPlayedAtMount: boolean | null = null
-const readIntroPlayed = () => {
-  if (introPlayedAtMount !== null) return introPlayedAtMount
-  let v = introPlayed
+let introPlayedAtMount: { division: Division; played: boolean } | null = null
+const readIntroPlayed = (division: Division) => {
+  if (introPlayedAtMount?.division === division) return introPlayedAtMount.played
+  let v = introPlayed[division]
   if (!v) {
     try {
-      v = sessionStorage.getItem(INTRO_PLAYED) === '1'
+      v = sessionStorage.getItem(INTRO_PLAYED[division]) === '1'
     } catch {}
   }
-  introPlayedAtMount = v
+  introPlayedAtMount = { division, played: v }
   return v
 }
-const markIntroPlayed = () => {
-  introPlayed = true
+const markIntroPlayed = (division: Division) => {
+  introPlayed[division] = true
   try {
-    sessionStorage.setItem(INTRO_PLAYED, '1')
+    sessionStorage.setItem(INTRO_PLAYED[division], '1')
   } catch {}
 }
 
@@ -186,7 +189,7 @@ export function QuoteVideoHero({ videos, opening: openWith = 'split', division =
   const reduced = useReducedMotion()
   const [stage, setStage] = useState<Stage>('intro')
   // False on the server and while hydrating, then the session's truth (a re-render before paint, as `fast`).
-  const seen = useSyncExternalStore(() => () => {}, readIntroPlayed, () => false)
+  const seen = useSyncExternalStore(() => () => {}, () => readIntroPlayed(division), () => false)
   // The next time the hero appears (coming back to the home page), it reads the session afresh.
   useEffect(() => () => {
     introPlayedAtMount = null
@@ -357,7 +360,7 @@ export function QuoteVideoHero({ videos, opening: openWith = 'split', division =
         if (p < 1) raf = requestAnimationFrame(tick)
         else {
           done = true
-          markIntroPlayed()
+          markIntroPlayed(dot ? 'men' : 'women')
           setStage('over')
           try {
             sessionStorage.removeItem(SKIP_HERO_LOADER) // the skip is used up once fully open
@@ -478,22 +481,24 @@ export function QuoteVideoHero({ videos, opening: openWith = 'split', division =
   useEffect(() => {
     els.current.forEach((v, i) => {
       if (!(v instanceof HTMLVideoElement)) return
-      if (i === current && showVideo) {
+      // (Reduced motion: each video stays on its first frame.)
+      if (i === current && showVideo && !reduced) {
         v.currentTime = 0
         v.muted = true
         v.play().catch(() => {})
       } else v.pause()
     })
-  }, [current, showVideo])
+  }, [current, showVideo, reduced])
 
   const step = (d: number) => N > 1 && setIdx((i) => i + d)
 
   // Every SLIDE_MS the next item pushes the current one out (a manual pick restarts the clock).
+  // Reduced motion: nothing moves on by itself; the ruler still moves through them.
   useEffect(() => {
-    if (!showVideo || N < 2) return
+    if (!showVideo || N < 2 || reduced) return
     const id = setTimeout(() => setIdx((i) => i + 1), SLIDE_MS)
     return () => clearTimeout(id)
-  }, [idx, showVideo, N])
+  }, [idx, showVideo, N, reduced])
 
   // Push: the incoming item slides in from the side we're moving towards, shoving the old one out.
   // Layout effect so the animation is in place before the browser paints the new item (no blink).

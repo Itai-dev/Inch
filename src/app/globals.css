@@ -507,7 +507,23 @@ input:-webkit-autofill:focus {
   caret-color: var(--fg);
   transition: background-color 9999s;
 }
-:focus-visible { outline-color: var(--fg); }
+/* Keyboard focus: a clear ring in the page's ink, a little off the element (WCAG 2.4.7). */
+:focus-visible { outline: 2px solid var(--fg); outline-offset: 3px; }
+/* "Skip to content": hidden until it is reached with Tab, then over everything, top left. */
+.skip-link {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: 1000;
+  padding: 10px 16px;
+  background: var(--fg);
+  color: var(--bg);
+  font-weight: 700;
+  text-transform: uppercase;
+  font-size: 14px;
+  transform: translateY(calc(-100% - 16px));
+}
+.skip-link:focus-visible { transform: none; outline-color: var(--fg); }
 html { -webkit-tap-highlight-color: transparent; }
 
 

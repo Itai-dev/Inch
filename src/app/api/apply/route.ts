@@ -179,7 +179,7 @@ export async function POST(req: Request) {
     photos,
     savedInStudio: saved && studioUrls.length === photos.length,
   })
-  const emailed = await notify(`New application (${board}): ${name}`, mail, d.email)
+  const emailed = await notify(`New application (${board}): ${name}`, mail, d.email, d.division)
 
   // No email set up yet (no RESEND_API_KEY) and the Studio didn't take it: the site isn't live, so
   // finish the flow and say plainly that it wasn't delivered, rather than an error nobody can act on.
@@ -188,15 +188,26 @@ export async function POST(req: Request) {
   return NextResponse.json({ ok: true })
 }
 
-/** Where applications go until the agency's own address is set in APPLY_NOTIFY_EMAIL (Vercel). */
-// TODO: the agency's scouting address.
-const DEFAULT_TO = 'itaiagami@gmail.com'
+/**
+ * Each site's applications go to its own people: INCH” (women) to Nir, the agency's owner, and
+ * DOT. (men) to Anna, who runs DOT. APPLY_NOTIFY_EMAIL_INCH / APPLY_NOTIFY_EMAIL_DOT (Vercel) replace
+ * them; several addresses comma-separated. (The older APPLY_NOTIFY_EMAIL is no longer read.)
+ */
+const DEFAULT_TO = { women: 'info@inch-models.com', men: 'booking@inch-models.com' } as const
+
+const recipients = (division: 'women' | 'men') => {
+  const own = division === 'men' ? process.env.APPLY_NOTIFY_EMAIL_DOT : process.env.APPLY_NOTIFY_EMAIL_INCH
+  return (own || DEFAULT_TO[division])
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean)
+}
 
 /** Emails the scouts through Resend (RESEND_API_KEY): the form laid out, the photos with it. True once sent. */
-async function notify(subject: string, mail: ReturnType<typeof applicationEmail>, replyTo: string) {
+async function notify(subject: string, mail: ReturnType<typeof applicationEmail>, replyTo: string, division: 'women' | 'men') {
   const apiKey = process.env.RESEND_API_KEY
   if (!apiKey) return false
-  const to = (process.env.APPLY_NOTIFY_EMAIL || DEFAULT_TO).split(',').map((s) => s.trim())
+  const to = recipients(division)
   const res = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
