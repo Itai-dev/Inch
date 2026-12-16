@@ -88,7 +88,8 @@ export const talent = defineType({
     gallery('portfolio', 'Portfolio'),
     // (No longer a book of its own, on either site: kept hidden so older documents keep their pictures.)
     { ...gallery('coversAds', 'Covers + Ads'), hidden: true },
-    gallery('polaroids', 'Polaroids'),
+    // Not on the site: for the agency only, to send as a PDF (Download polaroids, in the menu next to Publish).
+    { ...gallery('polaroids', 'Polaroids'), description: 'Only you see these: they are not on the website. To send them, open the menu next to Publish → Download polaroids (a PDF, like a comp card).' },
     defineField({ name: 'measurements', type: 'measurements', group: 'details' }),
     defineField({ name: 'bio', type: 'text', rows: 4, group: 'details' }),
     defineField({

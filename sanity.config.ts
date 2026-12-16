@@ -11,6 +11,7 @@ import { structureFor } from './src/sanity/structure'
 import { DotIcon, InchIcon } from './src/sanity/components/WorkspaceIcon'
 import { DriveImageInput } from './src/sanity/drive/DriveImageInput'
 import { PublishAllAction, PublishAllNavbar } from './src/sanity/components/PublishAllAction'
+import { DownloadPolaroidsAction } from './src/sanity/components/DownloadPolaroidsAction'
 
 /** The Studio in the sites' black and white: no blue or purple (selection, buttons, focus, links). Green, amber and red stay as status signals. */
 const INK = '#0a0a0a'
@@ -72,7 +73,8 @@ const workspace = (site: Site): WorkspaceOptions => {
       newDocumentOptions: (prev) => prev.filter((t) => t.templateId === `talent-${site}` || t.templateId === `category-${site}`),
       // INCH”'s Studio can't publish or delete DOT.'s documents, nor DOT.'s INCH”'s.
       // Publish all: every change waiting in this site's Studio, not only the open document.
-      actions: (prev) => [...prev, PublishAllAction].map(ownSiteOnly),
+      // A model's polaroids as a PDF: they are in the Studio only, for the agency to send.
+      actions: (prev, { schemaType }) => [...prev, PublishAllAction, ...(schemaType === 'talent' ? [DownloadPolaroidsAction] : [])].map(ownSiteOnly),
     },
     // Publish all, in plain sight under the top bar (it is also in each document's menu, next to Publish).
     studio: { components: { navbar: PublishAllNavbar } },

@@ -8,13 +8,11 @@ import { useSelection } from './SelectionProvider'
 
 export function SelectionTray({ site }: { site: Site; email?: string }) {
   const { items, remove, clear, open, setOpen } = useSelection()
-  // What to send: each model's book (her comp card), the book with her polaroids, or the polaroids alone.
-  const [include, setInclude] = useState<'cards' | 'with' | 'only'>('cards')
   // The selection as one PDF, a page a model, each linking to her page on the site.
-  const compCards = `${sitePath(site, '/comp-cards')}?ids=${items.map((i) => i._id).join(',')}${include === 'cards' ? '' : `&polaroids=${include}`}`
+  const compCards = `${sitePath(site, '/comp-cards')}?ids=${items.map((i) => i._id).join(',')}`
   const real = items.length
-  const what = include === 'only' ? 'polaroids' : real > 1 ? 'comp cards' : 'comp card'
-  const name = real > 1 || include === 'only' ? `${SITES[site].brand} ${what}` : 'Comp card'
+  const what = real > 1 ? 'comp cards' : 'comp card'
+  const name = real > 1 ? `${SITES[site].brand} ${what}` : 'Comp card'
   const [state, setState] = useState<'idle' | 'making' | 'link' | 'copied' | 'error'>('idle')
   // The link to the PDF itself, for when the device can't share the file.
   const pdfLink = typeof location === 'undefined' ? compCards : location.origin + compCards
@@ -90,20 +88,6 @@ export function SelectionTray({ site }: { site: Site; email?: string }) {
           <div className="sticky bottom-0 -mx-6 -mb-6 mt-auto flex flex-col gap-2.5 border-t border-line bg-bg px-6 pb-[max(20px,env(safe-area-inset-bottom))] pt-4">
             {real > 0 ? (
               <>
-                {/* What goes in the PDF. */}
-                <div role="radiogroup" aria-label="What to send" className="flex items-center justify-between gap-3 py-1 text-[13px] font-bold uppercase" style={{ fontStretch: '80%' }}>
-                  {(
-                    [
-                      ['cards', 'Book'],
-                      ['with', 'Book + polaroids'],
-                      ['only', 'Polaroids'],
-                    ] as const
-                  ).map(([v, label]) => (
-                    <button key={v} type="button" role="radio" aria-checked={include === v} onClick={() => { setInclude(v); setState('idle') }} className={`uppercase ${include === v ? 'border-b border-fg' : 'text-muted hover:text-fg'}`}>
-                      {label}
-                    </button>
-                  ))}
-                </div>
                 {/* Share and download side by side. */}
                 <div className="grid grid-cols-2 gap-2.5">
                   <button onClick={share} disabled={state === 'making'} className="flex h-12 items-center justify-center bg-fg px-2 text-[14px] font-bold uppercase text-bg hover:opacity-85 disabled:opacity-50" style={{ fontStretch: '80%' }}>
@@ -122,7 +106,7 @@ export function SelectionTray({ site }: { site: Site; email?: string }) {
                     <a href={`mailto:?subject=${encodeURIComponent(name)}&body=${encodeURIComponent(pdfLink)}`} className="grid h-11 place-items-center border border-fg hover:bg-fg hover:text-bg">Email</a>
                   </div>
                 )}
-                {state === 'error' && <p className="text-sm text-red-600">{include === 'only' ? 'No polaroids for these models yet.' : 'Couldn’t make the PDF. Try again.'}</p>}
+                {state === 'error' && <p className="text-sm text-red-600">Couldn’t make the PDF. Try again.</p>}
               </>
             ) : (
               <p className="text-sm text-muted">Add models to make their comp cards.</p>

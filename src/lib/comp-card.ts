@@ -10,9 +10,8 @@ import type { SanityImage, SiteSettings, Talent } from '@/sanity/lib/types'
  * Comp cards as a PDF: A4 landscape, a page a model. Cover on the left, four book images on the
  * right; the name, measurements (cm and inches) and the agency's contact along the bottom. The
  * name and a "View online" line link to the model's page on the site, so the card is a way in.
- * With polaroids, each model's polaroids follow her card (or stand alone): three a page, as large as
- * the page's width allows, each print in its white frame (as on her page), then placeholder prints
- * for now, under her name.
+ * The polaroids are a PDF of their own, made in the Studio only (they aren't on the site): three a
+ * page, as large as the page's width allows, each print in its white frame, over her name.
  */
 const W = 842
 const H = 595
@@ -23,21 +22,21 @@ const MUTED = rgb(0.43, 0.43, 0.43)
 /** The model's name, in points. */
 const NAME_PT = 24
 
-/** What goes in: the comp cards, the cards each followed by the model's polaroids, or the polaroids alone. */
-export type CardsMode = 'cards' | 'with-polaroids' | 'polaroids'
+/** What goes in: the comp cards, or (from the Studio) the polaroids. */
+export type CardsMode = 'cards' | 'polaroids'
 
 /** The models' polaroids that can be drawn. */
 export const polaroidsOf = (t: Talent) => (t.polaroids ?? []).filter((i) => i.asset)
 
-/** One PDF with a comp card (and/or polaroids) for each model, in order. `origin` makes the links absolute. */
+/** One PDF with a comp card (or the polaroids) of each model, in order. `origin` makes the links absolute. */
 export async function compCardsPdf(talents: Talent[], site: Site, settings: SiteSettings | null, origin: string, mode: CardsMode = 'cards') {
   const pdf = await PDFDocument.create()
   const what = mode === 'polaroids' ? 'polaroids' : talents.length === 1 ? 'comp card' : 'comp cards'
   pdf.setTitle(talents.length === 1 ? `${talents[0].name} — ${what}` : `${SITES[site].brand} — ${what}`)
   const fonts = { bold: await pdf.embedFont(StandardFonts.HelveticaBold), regular: await pdf.embedFont(StandardFonts.Helvetica) }
   for (const t of talents) {
-    if (mode !== 'polaroids') await drawCard(pdf, fonts, t, site, settings, origin)
-    if (mode !== 'cards') await drawPolaroids(pdf, fonts, t, site, origin)
+    if (mode === 'polaroids') await drawPolaroids(pdf, fonts, t, site, origin)
+    else await drawCard(pdf, fonts, t, site, settings, origin)
   }
   return pdf.save()
 }
@@ -51,7 +50,7 @@ const POL_ASPECT = 1 / (POL_SIDE + (1 - 2 * POL_SIDE) * (4 / 3) + POL_FOOT)
 async function drawPolaroids(pdf: PDFDocument, { bold }: { bold: PDFFont; regular: PDFFont }, t: Talent, site: Site, origin: string) {
   // Her polaroids only: no pages without any.
   const all: SanityImage[] = polaroidsOf(t)
-  const url = `${origin}${talentPath(t)}/polaroids`
+  const url = `${origin}${talentPath(t)}`
   const pages = Math.ceil(all.length / POLS_PER_PAGE)
   for (let pg = 0; pg < pages; pg++) {
     const page = pdf.addPage([W, H])
@@ -76,7 +75,7 @@ async function drawPolaroids(pdf: PDFDocument, { bold }: { bold: PDFFont; regula
       const img = imgs[c]
       if (img) page.drawImage(img, { x: px, y: py, width: pic.w, height: pic.h })
     })
-    // Foot: her name and "Polaroids", the agency's mark, and the way to them online.
+    // Foot: her name and "Polaroids", the agency's mark, and the way to her page.
     const base = FOOT - 36
     const name = safe(t.name.toUpperCase(), bold)
     page.drawText(name, { x: M, y: base, size: NAME_PT, font: bold, color: INK })
