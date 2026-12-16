@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { notFound } from 'next/navigation'
+import { notFound, permanentRedirect } from 'next/navigation'
 import { ModelSheet, type Book } from '@/components/ModelSheet'
 import { decodeSlug, singletonId, sitePath, SITES, talentPath, type Site } from '@/lib/sites'
 import { imageSlides } from '@/lib/slides'
@@ -8,11 +8,8 @@ import { urlFor } from '@/sanity/lib/image'
 import { BOARD_LINES_QUERY, TALENT_QUERY } from '@/sanity/lib/queries'
 import type { BoardLines, Talent } from '@/sanity/lib/types'
 
-/** Each book has its own URL so bookers can send exactly the right one. */
-const BOOKS = [
-  { segment: '', field: 'portfolio', title: 'Modelbook', view: 'book' },
-  { segment: 'polaroids', field: 'polaroids', title: 'Polaroids', view: 'book' },
-] as const
+/** Each book has its own URL so bookers can send exactly the right one. (Polaroids aren't on the site: the agency sends them from the Studio.) */
+const BOOKS = [{ segment: '', field: 'portfolio', title: 'Modelbook', view: 'book' }] as const
 
 // Route params arrive URL-encoded ("SUN%20MIZRAHI"), so a slug typed with a space or an accent still has to match.
 // Only this site's models: a DOT. model has no page on INCH” (and the other way round).
@@ -21,7 +18,7 @@ const load = async (site: Site, raw: string) => {
   return sanityFetch<Talent | null>(TALENT_QUERY, { slug, division: SITES[site].division }, null, ['talent'])
 }
 
-// Only the books she has pictures in: no Polaroids in the menu (or at its address) without polaroids.
+// Only the books she has pictures in.
 const booksFor = (t: Talent): Book[] =>
   BOOKS.map((b) => ({ segment: b.segment, title: b.title, view: b.view, slides: imageSlides(t[b.field] ?? [], t.name) })).filter((b) => b.slides.length)
 
@@ -44,6 +41,9 @@ export default async function TalentPage({ params }: PageProps<'/[site]/talent/[
   const { site, slug, book } = await params
   const t = await load(site as Site, slug)
   if (!t) notFound()
+
+  // Links sent while her polaroids were on the site lead to her page.
+  if (book?.length === 1 && book[0] === 'polaroids') permanentRedirect(talentPath(t))
 
   const tabs = tabsFor(t)
   const segment = book?.[0] ?? tabs[0]?.segment ?? ''

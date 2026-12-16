@@ -56,15 +56,15 @@ export const CATEGORY_QUERY = defineQuery(`*[_type == "category" && division == 
   )
 }`)
 
-/** A model, on her own site only: `$division` is the site's, so INCH” never serves a DOT. model (or the other way round). */
+/** A model, on her own site only: `$division` is the site's, so INCH” never serves a DOT. model (or the other way round). Her polaroids stay in the Studio: the site never reads them. */
 export const TALENT_QUERY = defineQuery(`*[_type == "talent" && division == $division && slug.current == $slug && !coalesce(hidden, false)][0]{
-  ${cardFields}, portfolio, polaroids, measurements, bio, instagram,
+  ${cardFields}, portfolio, measurements, bio, instagram,
   "categories": *[_type == "category" && division == $division && (^._id in models[]._ref || _id in ^.categories[]._ref)]{ title, "slug": slug.current }
 }`)
 
 /** Whole talents by id, for comp cards of a selection: this site's models only. */
 export const TALENTS_FULL_BY_IDS_QUERY = defineQuery(`*[_type == "talent" && division == $division && _id in $ids && !coalesce(hidden, false)]{
-  ${cardFields}, portfolio, polaroids, measurements
+  ${cardFields}, portfolio, measurements
 }`)
 
 /** Of these ids, the ones that are this site's models (a selection never holds the other site's). */
