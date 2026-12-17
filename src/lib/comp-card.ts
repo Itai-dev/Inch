@@ -209,7 +209,20 @@ function link(pdf: PDFDocument, page: PDFPage, rect: [number, number, number, nu
 
 /** Fetch a Sanity image as JPEG: cropped (hotspot-aware) to the box, or (`crop` off) whole, as large as fits in it. */
 async function embed(pdf: PDFDocument, img: SanityImage, w: number, h: number, crop = true): Promise<PDFImage | null> {
-  const url = urlFor(img).width(Math.round(w * 2.5)).height(Math.round(h * 2.5)).fit(crop ? 'crop' : 'max').format('jpg').quality(85).url()
+  let b = urlFor(img).format('jpg').quality(85)
+  if (crop) b = b.width(Math.round(w * 2.5)).height(Math.round(h * 2.5)).fit('crop')
+  else {
+    // Whole: a width alone, since with a width and a height both the builder cuts the picture to
+    // that shape whatever the fit. The width is the one at which it fits the box, from its own
+    // size (in the asset's id) less any crop set in the Studio.
+    const [, pw, ph] = img.asset?._ref.match(/-(\d+)x(\d+)-/) ?? []
+    const c = img.crop ?? {}
+    const sw = Number(pw) * (1 - (c.left ?? 0) - (c.right ?? 0))
+    const sh = Number(ph) * (1 - (c.top ?? 0) - (c.bottom ?? 0))
+    const fitW = sw > 0 && sh > 0 ? Math.min(w, (h * sw) / sh) : w
+    b = b.width(Math.round(fitW * 2.5)).fit('max')
+  }
+  const url = b.url()
   const res = await fetch(url, { headers: { accept: 'image/jpeg' } }).catch(() => null)
   if (!res?.ok) return null
   const buf = new Uint8Array(await res.arrayBuffer())
