@@ -659,8 +659,8 @@ export function ModelSheet({
     if (seg === segment && view === 'thumbnails' && book?.view === 'book') setView('book')
     else open(seg)
   }
-  // Phones: the books and actions in two rows across the width (the ways to see the pictures, then
-  // the comp card and the model herself: her bio, her Instagram), then the selection button under them.
+  // Phones (a foldable closed too, either way up): the books and actions in one row across the width,
+  // then the selection button under them.
   const bioTab = tabs.find((t) => t.segment === 'bio')
   const tabBtn = (t: { segment: string; title: string }) => (
     <button key={t.segment} type="button" onClick={() => tab(t.segment)} aria-current={t.segment === segment && !overview ? 'page' : undefined} className={`intro-write ${tabCls()}`} style={write(t.title)}>
@@ -670,17 +670,19 @@ export function ModelSheet({
   const phoneBar = (
     // (A size smaller than the detail text elsewhere: a phone's screen is short.)
     <div className={`flex flex-col gap-4 px-gutter ${rowCls} text-[clamp(12px,3.4vw,14px)]!`} style={narrow}>
-      <nav className="flex flex-col gap-3" aria-label="Books">
-        {/* Two rows: the books and the overview; then the comp card, the bio and Instagram. */}
-        <div className="flex flex-wrap items-center justify-between gap-x-2.5 gap-y-3">
+      {/* One row, in reading order: Modelbook, Overview, Comp card, Bio, Instagram, the same space
+          between each (two rows left the bio alone in the middle of the second). The size keeps the
+          five on one line down to the narrowest phone. */}
+      <nav
+        className="flex flex-wrap items-center justify-between gap-x-[9px] gap-y-3 whitespace-nowrap text-[clamp(10px,calc((100vw_-_2*var(--gutter)_-_36px)/22.4),14px)]!"
+        aria-label="Books"
+      >
         {tabs.filter((t) => t !== bioTab).map(tabBtn)}
         {overviewOf && (
           <button type="button" onClick={openOverview} aria-current={overview ? 'page' : undefined} className={`intro-write ${tabCls()}`} style={write('Overview')}>
             Overview
           </button>
         )}
-        </div>
-        <div className="flex flex-wrap items-center justify-between gap-x-2.5 gap-y-3">
         {compCard && (
           <a href={compCard} className="intro-write ink-line" style={write('Comp card')}>
             Comp card
@@ -692,7 +694,6 @@ export function ModelSheet({
             Instagram
           </a>
         )}
-        </div>
       </nav>
       {talent && (
         <button
@@ -1022,8 +1023,13 @@ export function ModelSheet({
       {/* The bio: one paragraph in the middle of the screen, writing itself in as it opens (quickly:
           the whole of it in about a second, however long it is). */}
       {segment === 'bio' && bio && (
-        // (Measured as the stage, so the sheet knows a phone here too; beside the side columns, clear of them.)
-        <section ref={stageRef} style={{ ...at(INTRO_AT), ...(wide ? { paddingInline: thumbPad } : null) }} className={`intro-fade flex flex-col px-gutter ${phoneBio ? 'flex-[1_0_auto]' : 'min-h-0 flex-1 overflow-y-auto'}`}>
+        <section
+          // (Measured as the stage, so the sheet knows a phone here too.)
+          ref={stageRef}
+          // Beside the side columns (a phone or folded foldable on its side), the text keeps clear of them.
+          style={{ ...at(INTRO_AT), '--bio-side': wide && sideW ? `${sideW + 24}px` : '0px' } as React.CSSProperties}
+          className={`intro-fade flex flex-col px-[max(var(--gutter),var(--bio-side))] lg:px-[max(calc(var(--gutter)+230px),var(--bio-side))] ${phoneBio ? 'flex-[1_0_auto]' : 'min-h-0 flex-1 overflow-y-auto'}`}
+        >
           <p className="m-auto max-w-[44ch] whitespace-pre-line py-8 text-center text-[clamp(19px,1.7vw,27px)] leading-[1.4] tracking-[-0.01em]">
             <TypeText text={bio} at={40} ms={Math.min(3, 1100 / Math.max(1, Array.from(bio).length))} />
           </p>
