@@ -34,7 +34,7 @@ INCH” (women) and DOT. (men) are separate sites in one app — own logo, theme
 | `/apply` | Smart Apply funnel — women on INCH”, men on DOT. |
 | `/contact`, `/privacy`, `/accessibility` | Static pages (contact from that site's Site settings) |
 | `/studio/inch`, `/studio/dot` | Sanity Studio workspaces |
-| `/brand/*.png`, `/brand/*.svg` | The logos as square files (2160 × 2160, safe inside a round profile picture): `inch-symbol`, `inch-logo`, `dot-symbol`, `dot-logo`. Downloaded from the Studio → Brand |
+| `/brand/*.png`, `/brand/*.svg` | The logos as square files (2160 × 2160, safe inside a round profile picture): `inch-symbol`, `inch-logo`, `dot-symbol`, `dot-logo`; and in `/brand/highlights/` the Instagram highlight covers, eight per site. Downloaded from the Studio → Brand |
 
 ```
 src/
@@ -53,7 +53,7 @@ sanity.config.ts           Studio config (one workspace per site)
 - Tokens in `src/app/globals.css` (ink/paper + grey/stone, Archivo variable). The DOT. site renders with `<html data-theme="dot">` (set in `src/app/[site]/layout.tsx`).
 - The logo may still change — it's drawn only in `src/components/brand/Logo.tsx` (`--wordmark-stretch` controls the condensed width).
 - Marks: `src/components/brand/Marks.tsx` (” strokes from the brand file, ■). Pattern: `Pattern.tsx`.
-- Logo files for the agency (Instagram and the like): `public/brand`, drawn from the same paths as `Logo.tsx` and `Marks.tsx`; redraw them if the logo changes. The Studio lists them under **Brand** (`src/sanity/components/BrandPane.tsx`).
+- Logo files for the agency (Instagram and the like): `public/brand`, drawn from the same paths as `Logo.tsx` and `Marks.tsx`; redraw them if the logo changes. `public/brand/highlights` holds the Instagram highlight covers (one pictogram each, INCH” black on white, DOT. white on black). The Studio lists them all under **Brand** (`src/sanity/components/BrandPane.tsx`).
 
 | | INCH” (women) | DOT. (men) |
 |---|---|---|
