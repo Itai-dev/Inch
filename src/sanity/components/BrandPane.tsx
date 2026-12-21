@@ -27,7 +27,7 @@ export function BrandPane() {
   // This Studio's own brand first, the sister brand under it.
   const sites = isSite(workspace) ? [workspace, ...SITE_KEYS.filter((s) => s !== workspace)] : SITE_KEYS
   return (
-    <Box padding={4} style={{ height: '100%', overflow: 'auto', boxSizing: 'border-box' }}>
+    <Box padding={4}>
       <Stack gap={6}>
         <Stack gap={3}>
           <Heading as="h2" size={2}>
