@@ -190,7 +190,7 @@ export function ModelSheet({
       ro.disconnect()
       clearTimeout(t)
     }
-  }, [showBook])
+  }, [showBook, segment, view])
   const folded = useSyncExternalStore(onFold, foldedHeight, () => 0)
   const tall = useSyncExternalStore(onTall, () => matchMedia(TALL).matches, () => false) || !!folded
   const per = stage.w < 600 && !tall ? 1 : 2
@@ -227,7 +227,9 @@ export function ModelSheet({
   const phoneFull = per === 1 && !folded && showBook
   /** Phones: the overview is as long as its pictures and the whole sheet scrolls (a short screen would leave it a slit). */
   const phoneOverview = per === 1 && !folded && view === 'thumbnails' && !!book
-  const pinTop = phoneFull || phoneOverview
+  /** Phones: the bio too is as long as its words and the whole sheet scrolls (between the sizes and the books a short screen leaves it a line or two). */
+  const phoneBio = per === 1 && !folded && segment === 'bio'
+  const pinTop = phoneFull || phoneOverview || phoneBio
   if (phoneFull || pageW * cols + FOLD * (cols - 1) > stage.w - peek * 2) {
     pageW = Math.max(0, (stage.w - peek * 2 - FOLD * (cols - 1)) / cols)
     pageH = pageW / 0.75
@@ -752,7 +754,8 @@ export function ModelSheet({
     const kind = showBook ? 'book' : 'other'
     const was = sideTop.current
     // (On the book, again whenever its stage settles on another size.)
-    if (st && per === 2 && (!was || (kind === 'book' && (was.at === 'other' || was.w !== stage.w || was.h !== stage.h)))) {
+    // (Never on the bio: its stage is only as tall as its words.)
+    if (st && segment !== 'bio' && per === 2 && (!was || (kind === 'book' && (was.at === 'other' || was.w !== stage.w || was.h !== stage.h)))) {
       const mid = st.getBoundingClientRect().top + top + pageH / 2
       sideTop.current = { at: kind, w: stage.w, h: stage.h, tops: cols.map((c) => mid - (c?.offsetHeight ?? 0) / 2) }
     }
@@ -779,7 +782,7 @@ export function ModelSheet({
       role="dialog"
       aria-modal="true"
       aria-label={name}
-      className={`model-sheet fixed inset-0 z-50 flex flex-col bg-bg text-fg ${phoneFull || phoneOverview ? 'overflow-y-auto overflow-x-hidden' : 'overflow-hidden'}`}
+      className={`model-sheet fixed inset-0 z-50 flex flex-col bg-bg text-fg ${pinTop ? 'overflow-y-auto overflow-x-hidden' : 'overflow-hidden'}`}
     >
       {wide ? (
         // Top rail, wide: the logo on the left, the name in the middle, close on the right; the same
@@ -1021,9 +1024,11 @@ export function ModelSheet({
           the whole of it in about a second, however long it is). */}
       {segment === 'bio' && bio && (
         <section
+          // (Measured as the stage, so the sheet knows a phone here too.)
+          ref={stageRef}
           // Beside the side columns (a phone or folded foldable on its side), the text keeps clear of them.
           style={{ ...at(INTRO_AT), '--bio-side': wide && sideW ? `${sideW + 24}px` : '0px' } as React.CSSProperties}
-          className="intro-fade flex min-h-0 flex-1 flex-col overflow-y-auto px-[max(var(--gutter),var(--bio-side))] lg:px-[max(calc(var(--gutter)+230px),var(--bio-side))]"
+          className={`intro-fade flex flex-col px-[max(var(--gutter),var(--bio-side))] lg:px-[max(calc(var(--gutter)+230px),var(--bio-side))] ${phoneBio ? 'flex-[1_0_auto]' : 'min-h-0 flex-1 overflow-y-auto'}`}
         >
           <p className="m-auto max-w-[44ch] whitespace-pre-line py-8 text-center text-[clamp(19px,1.7vw,27px)] leading-[1.4] tracking-[-0.01em]">
             <TypeText text={bio} at={40} ms={Math.min(3, 1100 / Math.max(1, Array.from(bio).length))} />
