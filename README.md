@@ -28,7 +28,7 @@ INCH” (women) and DOT. (men) are separate sites in one app — own logo, theme
 |---|---|
 | `/` | Home: statement reveal, featured carousel, models |
 | `/models`, `/models/[category]` | Board + category tabs |
-| `/talent/[slug]` | Model profile — Portfolio book; `/covers`, `/polaroids`, `/bio` tabs; book/thumbnails view; cm/in toggle (a DOT. model on the INCH” URL redirects to DOT.) |
+| `/talent/[slug]` | Model profile — Portfolio book; `/bio` tab (polaroids stay in the Studio: ⋯ next to Publish → Download polaroids); book/thumbnails view; cm/in toggle (a DOT. model on the INCH” URL redirects to DOT.) |
 | `/talent/[slug]/comp-card` | A4 comp card PDF (cover, 4 images, measurements in cm + in, agency contact) |
 | `/s/[shareId]` | Shared talent selection (client view, noindex) |
 | `/apply` | Smart Apply funnel — women on INCH”, men on DOT. |
@@ -70,10 +70,10 @@ talent · category · application · selection (filtered by `division`) · homeP
 ## Open items
 
 - [ ] Apply criteria (age/height ranges per division) — agree with INCH”
-- [ ] Application email notification (Resend or similar) — `src/app/api/apply/route.ts`
+- [ ] Application emails (Resend, `src/app/api/apply/route.ts`): set in Vercel `RESEND_API_KEY`, `APPLY_FROM_EMAIL`, INCH” applications go to info@inch-models.com (Nir), DOT. to booking@inch-models.com (Anna); `APPLY_NOTIFY_EMAIL_INCH` / `APPLY_NOTIFY_EMAIL_DOT` override them (the old `APPLY_NOTIFY_EMAIL` is no longer read). `APPLY_FROM_EMAIL` must be on a domain verified in Resend, or Resend only delivers to its own account's address.
 - [ ] Final logo SVGs (INCH” + DOT.) → `Logo.tsx`
 - [ ] Final DOT. statement copy (Studio → DOT. → Home page)
-- [ ] Privacy + accessibility copy (IS 5568)
+- [x] Privacy + accessibility pages: final copy in place (`src/app/[site]/privacy`, `accessibility`)
 - [ ] Analytics + cookie consent, depending on tools chosen
 - [ ] Bot protection on `/api/apply` and `/api/selection` (Turnstile / rate limit)
 

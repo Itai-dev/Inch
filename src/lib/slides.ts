@@ -14,11 +14,11 @@ export const talentSlides = (talents: TalentCard[]): Slide[] =>
       href: talentPath(t),
     }))
 
-/** "VOGUE ITALIA / photographer NAME / stylist NAME / hair NAME / make-up NAME" — empty parts are skipped. */
+/** "VOGUE ITALIA / NAME (the photographer, unlabelled) / stylist NAME / hair NAME / make-up NAME" — empty parts are skipped. */
 export const creditLine = (img: SanityImage) =>
   [
     img.publication,
-    img.photographer && `photographer ${img.photographer}`,
+    img.photographer,
     img.stylist && `stylist ${img.stylist}`,
     img.hair && `hair ${img.hair}`,
     img.makeup && `make-up ${img.makeup}`,
@@ -26,11 +26,12 @@ export const creditLine = (img: SanityImage) =>
     .filter(Boolean)
     .join(' / ')
 
-/** Sanity asset refs carry the size: image-<hash>-1500x1000-jpg. */
-const isLandscape = (img: SanityImage) => {
+/** Sanity asset refs carry the size: image-<hash>-1500x1000-jpg. Width over height, when it can be read. */
+const ratioOf = (img: SanityImage) => {
   const m = img.asset?._ref.match(/-(\d+)x(\d+)-/)
-  return !!m && Number(m[1]) > Number(m[2])
+  return m && Number(m[2]) > 0 ? Number(m[1]) / Number(m[2]) : undefined
 }
+const isLandscape = (img: SanityImage) => (ratioOf(img) ?? 0) > 1
 
 export const imageSlides = (images: SanityImage[] = [], name: string): Slide[] =>
   images
@@ -39,8 +40,10 @@ export const imageSlides = (images: SanityImage[] = [], name: string): Slide[] =
       id: img._key || String(k),
       src: urlFor(img).width(1400).url(),
       alt: img.alt || name,
+      // Credits only where they have been filled in in the Studio (photographer, publication…).
       caption: creditLine(img) || undefined,
       landscape: isLandscape(img),
+      ratio: ratioOf(img),
     }))
 
 export const placeholderSlides = (n = 10): Slide[] =>
