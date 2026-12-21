@@ -1,6 +1,7 @@
 import { orderableDocumentListDeskItem } from '@sanity/orderable-document-list'
 import type { StructureResolver } from 'sanity/structure'
 import { singletonId, SITES, type Site } from '../lib/sites'
+import { BrandPane } from './components/BrandPane'
 import { apiVersion } from './env'
 
 /** Each Studio workspace only shows its own site's documents. */
@@ -55,5 +56,8 @@ export const structureFor =
         singleton('homePage', 'Home page'),
         singleton('contactPage', 'Contact page'),
         singleton('siteSettings', 'Site settings'),
+        S.divider(),
+        // The logos as files to download (Instagram's profile picture and the like): not a document.
+        S.listItem().title('Brand').id('brand').child(S.component(BrandPane).id('brand').title('Brand')),
       ])
   }
